@@ -231,7 +231,7 @@ build directory's `cache/prserv.sqlite3` with the sstate cache so revisions stay
   default, read-only NFS model share, the Momonga extra package feed for dnf, and the CUDA 11.4
   toolkit on `PATH` (`xavier-site-config`); Docker data root on the SD card, NVIDIA default
   runtime, and local registry in `/etc/docker/daemon.json` (`nvidia-docker` bbappend).
-- SSH: key-only for every user (`PasswordAuthentication no`, `openssh` bbappend).
+- SSH: key-only for every user (`PasswordAuthentication no`, `openssh` bbappend). OpenSSH 10.6p2 prioritizes the ML-KEM/X25519 hybrid key exchange (`mlkem768x25519-sha256`) while retaining other algorithms as fallbacks.
 
 ## Device Access
 
