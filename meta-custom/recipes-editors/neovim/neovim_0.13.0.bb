@@ -8,7 +8,7 @@ SRC_URI = " \
     https://github.com/neovim/neovim/releases/download/v${PV}/nvim-linux-arm64.tar.gz;name=arm64 \
     https://raw.githubusercontent.com/neovim/neovim/v${PV}/LICENSE.txt;name=license;downloadfilename=LICENSE.txt \
 "
-SRC_URI[arm64.sha256sum] = "8f1f64a0bdb97247034038c3823c6cbad5bdf9ecd5751b85494b71c3ee04c815"
+SRC_URI[arm64.sha256sum] = "2b7008f7f7dbf794b5d9e9a21422d629b4e46df98954b67eca1e0700c21f98b8"
 SRC_URI[license.sha256sum] = "de23202ef9a51f5e654034190539739a4abece5505f2ce75e780791106707011"
 
 S = "${WORKDIR}/nvim-linux-arm64"

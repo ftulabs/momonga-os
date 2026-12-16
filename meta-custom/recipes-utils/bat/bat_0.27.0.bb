@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = " \
 "
 
 SRC_URI = "https://github.com/sharkdp/bat/releases/download/v${PV}/bat-v${PV}-aarch64-unknown-linux-gnu.tar.gz;name=arm64"
-SRC_URI[arm64.sha256sum] = "422eb73e11c854fddd99f5ca8461c2f1d6e6dce0a2a8c3d5daade5ffcb6564aa"
+SRC_URI[arm64.sha256sum] = "42227d776ba1ee48f7f66d666264e36fbfcb826104bea565b740a6240727635e"
 
 S = "${WORKDIR}/bat-v${PV}-aarch64-unknown-linux-gnu"
 

@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://LICENSE;md5=2090e7d93df7ad5a3d41f6fb4226ac76"
 
 SRC_URI = "git://github.com/fastfetch-cli/fastfetch.git;protocol=https;branch=dev \
            file://0001-add-momonga-logo.patch"
-SRCREV = "17bb3fd2384bd814b421d73b8c8b8d08e06cfa26"
+SRCREV = "27b8f8bb21f19241b7b68f79af49f35ad61f4edc"
 
 S = "${WORKDIR}/git"
 

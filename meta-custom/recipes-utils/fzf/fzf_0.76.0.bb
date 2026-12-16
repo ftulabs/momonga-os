@@ -8,7 +8,7 @@ SRC_URI = " \
     https://github.com/junegunn/fzf/releases/download/v${PV}/fzf-${PV}-linux_arm64.tar.gz;name=arm64 \
     https://raw.githubusercontent.com/junegunn/fzf/v${PV}/LICENSE;name=license;downloadfilename=LICENSE \
 "
-SRC_URI[arm64.sha256sum] = "cf058001da21724a469b714a29cf4aab9cbe860d218a0d6c1b5b661efad7784c"
+SRC_URI[arm64.sha256sum] = "1c392676742a34bbadbfd8d8b5223836016a6da9afdc35e6785e32d57d5e85b4"
 SRC_URI[license.sha256sum] = "a296f423c0d30ce3581435e78e7e36c5fe73984a882d8720c72e713b4593588b"
 
 S = "${WORKDIR}"

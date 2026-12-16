@@ -10,8 +10,8 @@ LIC_FILES_CHKSUM = "file://COPYING.md;md5=3dff7cdfeebf1828a9fa0b8ea992beaa"
 SRC_URI = "git://github.com/89luca89/distrobox.git;protocol=https;branch=main \
            file://distrobox.conf \
            file://host-groups.sh"
-# Tag 1.8.2.5
-SRCREV = "40c3cd724faa434aeb0a23e28776665b92de68bd"
+# Tag 1.8.2.6
+SRCREV = "75eb465644f6d7278925c2d17107eea599532026"
 
 S = "${WORKDIR}/git"
 inherit allarch

@@ -6,7 +6,7 @@ LIC_FILES_CHKSUM = "file://pynvml.py;beginline=1;endline=25;md5=0d40c8a4dddaca3c
 
 PYPI_PACKAGE = "nvidia_ml_py"
 
-SRC_URI[sha256sum] = "bebe4e48f51b1dc75028c0815cb7bfa14a31a5bb80be70c9d980c6036953fc3d"
+SRC_URI[sha256sum] = "47bec673ded939be02a019da44d0fbe241af2f257679e7dbe15b569fb1547ffb"
 
 inherit pypi setuptools3
 
