@@ -1,3 +1,5 @@
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+
 # The rootfs image is only as large as its contents plus
 # IMAGE_ROOTFS_EXTRA_SPACE; grow it to fill its A/B slot on first boot.
 #

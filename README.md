@@ -1,6 +1,7 @@
 # Jetson AGX Xavier Yocto Image
 
-This project builds a Yocto Linux image for the NVIDIA Jetson AGX Xavier Developer Kit.
+This project builds a Yocto Linux image for the NVIDIA Jetson AGX Xavier Developer Kit
+using the Momonga distribution, based on Poky.
 
 The image uses L4T r35.6.4 and the Yocto Scarthgap release. It uses RPM packages and systemd.
 
