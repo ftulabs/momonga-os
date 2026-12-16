@@ -8,7 +8,7 @@ From the Poky checkout, initialize the package build directory and build these r
 
 ```sh
 source ./oe-init-build-env build-packages
-bitbake bash bat cloudflared cuda-cupti diffutils fio fzf gdbm glibc-locale libaio nano ncurses neovim nodejs24 \
+bitbake bash bat cloudflared cuda-cupti diffutils fio fzf gdbm glibc-locale libaio nano ncdu ncurses neovim nodejs24 \
   neofetch fastfetch momonga-locale nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
   python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
   python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
@@ -17,6 +17,8 @@ bitbake bash bat cloudflared cuda-cupti diffutils fio fzf gdbm glibc-locale liba
 ```
 
 BitBake also builds each recipe's dependencies. Follow `AGENTS.md` to assemble the curated full feed, sign RPMs, generate and sign metadata, upload only new RPM assets to the append-only package release, and publish a metadata-only feed release. Do not use `bitbake package-index` on the full deploy directory as the public feed contains only the packages listed in this index.
+
+The `ncdu` 1.22 recipe is included as a future feed build target, but has not yet been built into an RPM or included in the published package inventory below.
 
 ## Packages added or updated in release 2026.10.09-5
 

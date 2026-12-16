@@ -14,6 +14,7 @@ The image includes these items:
   the existing CUDA 11.4 library directory.
 - Docker, Docker Compose, Podman, and NVIDIA container tools.
 - Rust, Cargo, CMake, Git, Python, Node and common debug tools.
+- `ncdu` for interactive disk-usage analysis.
 - Cloudflared, the `jtop` system monitor, and NVIDIA power/fan management
   (`nvpower`, `nvpmodel`, and `nvfancontrol`).
 - OpenSSH and Tailscale.
