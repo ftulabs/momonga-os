@@ -13,7 +13,8 @@ The image includes these items:
 - CUDA 12.4 forward-compatibility driver libraries for Xavier, searched before
   the existing CUDA 11.4 library directory.
 - Docker, Docker Compose, Podman, and NVIDIA container tools.
-- Rust, Cargo, CMake, Git, Python, Node and common debug tools.
+- Rust, Cargo, CMake, Git, Python, Node and common debug tools, including
+  Momonga's `btop` fork with Jetson/Tegra GPU support.
 - `ncdu` for interactive disk-usage analysis.
 - Cloudflared, the `jtop` system monitor, and NVIDIA power/fan management
   (`nvpower`, `nvpmodel`, and `nvfancontrol`).
