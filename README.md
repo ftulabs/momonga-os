@@ -10,13 +10,23 @@ The image uses L4T r35.6.4 and the Yocto Scarthgap release. It uses RPM packages
 The image includes these items:
 
 - CUDA 11.4, cuDNN, and TensorRT from the Jetson BSP.
-- CUDA 12.2 compatibility libraries.
+- CUDA 12.4 forward-compatibility driver libraries for Xavier, searched before
+  the existing CUDA 11.4 library directory.
 - Docker, Docker Compose, Podman, and NVIDIA container tools.
 - Rust, Cargo, CMake, Git, Python, Node and common debug tools.
+- Cloudflared, the `jtop` system monitor, and NVIDIA power/fan management
+  (`nvpower`, `nvpmodel`, and `nvfancontrol`).
 - OpenSSH and Tailscale.
 - Bash and zsh. The image build sets the root login shell to `/bin/bash`.
 
 The Xavier GPU uses CUDA architecture 7.2.
+
+The image includes NVIDIA's `cuda-compat-12-4` ARM64 package (about 90 MB
+installed) under `/usr/local/cuda-12.4/compat`. Its linker configuration is
+`/etc/ld.so.conf.d/00-cuda-compat.conf`, which sorts before the CUDA 11.4
+configuration. The existing L4T BSP, kernel driver, and CUDA 11.4 toolkit and
+runtime are unchanged. CUDA 12.4 runtime libraries, cuDNN 9, and CUDA 12.4
+`nvcc` are not included.
 
 ## Host Requirements
 
