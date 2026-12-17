@@ -38,6 +38,6 @@ pkg_postinst_ontarget:${PN}() {
 FILES:${PN} = "${prefix}/local/cuda-${CUDA_VERSION}/compat ${sysconfdir}/ld.so.conf.d/00-cuda-compat.conf"
 
 EXCLUDE_FROM_SHLIBS = "1"
-INSANE_SKIP:${PN} += "already-stripped ldflags dev-so file-rdeps"
+INSANE_SKIP:${PN} += "already-stripped ldflags dev-so file-rdeps libdir"
 COMPATIBLE_MACHINE:class-target = "(tegra)"
 PACKAGE_ARCH:class-target = "${TEGRA_PKGARCH}"
