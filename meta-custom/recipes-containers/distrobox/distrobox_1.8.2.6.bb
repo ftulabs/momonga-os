@@ -7,7 +7,7 @@ HOMEPAGE = "https://github.com/89luca89/distrobox"
 LICENSE = "GPL-3.0-only"
 LIC_FILES_CHKSUM = "file://COPYING.md;md5=3dff7cdfeebf1828a9fa0b8ea992beaa"
 
-SRC_URI = "git://github.com/89luca89/distrobox.git;protocol=https;branch=main \
+SRC_URI = "git://github.com/89luca89/distrobox.git;protocol=https;branch=legacy \
            file://distrobox.conf \
            file://host-groups.sh"
 # Tag 1.8.2.6
