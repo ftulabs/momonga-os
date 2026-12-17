@@ -31,10 +31,7 @@ sysroot_stage_dirs:append() {
     sysroot_stage_dir $from${prefix}/local/cuda-${CUDA_VERSION} $to${prefix}/local/cuda-${CUDA_VERSION}
 }
 
-pkg_postinst:${PN}() {
-    if [ -n "$D" ]; then
-        exit 1
-    fi
+pkg_postinst_ontarget:${PN}() {
     ldconfig
 }
 
