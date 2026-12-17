@@ -1,6 +1,6 @@
 # Momonga RPM feed package inventory
 
-This file records all 404 RPM package outputs in release `momonga-rpm-feed-2026.11.03-2`, including debug, development, locale, and source RPMs. It is not a list of packages installed in the Xavier image.
+This file records all 413 RPM package outputs in release `momonga-rpm-feed-2026.12.17-1`, including debug, development, locale, and source RPMs. It is not a list of packages installed in the Xavier image.
 
 ## Rebuild the feed packages
 
@@ -8,7 +8,7 @@ From the Poky checkout, initialize the package build directory and build these r
 
 ```sh
 source ./oe-init-build-env build-packages
-bitbake bash bat cloudflared cuda-cupti diffutils fio fzf gdbm glibc-locale libaio nano ncdu ncurses neovim nodejs24 \
+bitbake bash bat cloudflared cuda-cupti diffutils distrobox fio fzf gdbm glibc-locale libaio nano ncdu ncurses neovim nodejs24 \
   neofetch fastfetch momonga-locale nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
   python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
   python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
@@ -17,8 +17,6 @@ bitbake bash bat cloudflared cuda-cupti diffutils fio fzf gdbm glibc-locale liba
 ```
 
 BitBake also builds each recipe's dependencies. Follow `AGENTS.md` to assemble the curated full feed, sign RPMs, generate and sign metadata, upload only new RPM assets to the append-only package release, and publish a metadata-only feed release. Do not use `bitbake package-index` on the full deploy directory as the public feed contains only the packages listed in this index.
-
-The `ncdu` 1.22 recipe is included as a future feed build target, but has not yet been built into an RPM or included in the published package inventory below.
 
 ## Packages added or updated in release 2026.10.09-5
 
@@ -34,66 +32,68 @@ Release `momonga-rpm-feed-2026.11.03-1` adds CUDA 11.4 CUPTI development headers
 
 Release `momonga-rpm-feed-2026.11.03-2` adds `libaio` packages (`libaio1`, `libaio-dev`, `libaio-staticdev`, `libaio-dbg`) to satisfy the `libaio.so.1` runtime requirement for `fio`. It updates `nsight-systems-cli` to `2022.5.2.171+32559007v0-r1`, bundling `QdstrmImporter` and its headless library dependencies into the package (with a `/usr/bin/QdstrmImporter` symlink) so `nsys profile` can auto-import `.qdstrm` into `.nsys-rep` and `nsys stats` can decode traces directly on Xavier.
 
+Release `momonga-rpm-feed-2026.12.17-1` adds `distrobox` 1.8.2.6 and `ncdu` 1.22; updates `bat` to 0.27.0, `cloudflared` to 2026.12.0, `fastfetch` to 2.72.0, `fzf` to 0.76.0, `neovim` to 0.13.0, `nodejs24` to 24.24.0, `python3-jetson-stats` to 7.3.0, and `python3-nvidia-ml-py` to 13.620.70. It also bumps Bash and sysstat package releases to r1.0, replacing the prior package-family outputs so invalidly signed `bash-locale-es` and `sysstat-locale-be` RPMs are no longer in repository metadata.
+
 ## RPM package outputs
 
 Package names and their exact RPM version-release values, read from each RPM header:
 
 | Package | Version-release |
 | --- | --- |
-| bash | 5.2.21-r0 |
-| bash-bashbug | 5.2.21-r0 |
-| bash-dbg | 5.2.21-r0 |
-| bash-dev | 5.2.21-r0 |
-| bash-doc | 5.2.21-r0 |
-| bash-loadable | 5.2.21-r0 |
-| bash-locale-af | 5.2.21-r0 |
-| bash-locale-bg | 5.2.21-r0 |
-| bash-locale-ca | 5.2.21-r0 |
-| bash-locale-cs | 5.2.21-r0 |
-| bash-locale-da | 5.2.21-r0 |
-| bash-locale-de | 5.2.21-r0 |
-| bash-locale-el | 5.2.21-r0 |
-| bash-locale-en+boldquot | 5.2.21-r0 |
-| bash-locale-en+quot | 5.2.21-r0 |
-| bash-locale-eo | 5.2.21-r0 |
-| bash-locale-es | 5.2.21-r0 |
-| bash-locale-et | 5.2.21-r0 |
-| bash-locale-fi | 5.2.21-r0 |
-| bash-locale-fr | 5.2.21-r0 |
-| bash-locale-ga | 5.2.21-r0 |
-| bash-locale-gl | 5.2.21-r0 |
-| bash-locale-hr | 5.2.21-r0 |
-| bash-locale-hu | 5.2.21-r0 |
-| bash-locale-id | 5.2.21-r0 |
-| bash-locale-it | 5.2.21-r0 |
-| bash-locale-ja | 5.2.21-r0 |
-| bash-locale-ko | 5.2.21-r0 |
-| bash-locale-lt | 5.2.21-r0 |
-| bash-locale-nb | 5.2.21-r0 |
-| bash-locale-nl | 5.2.21-r0 |
-| bash-locale-pl | 5.2.21-r0 |
-| bash-locale-pt | 5.2.21-r0 |
-| bash-locale-pt-br | 5.2.21-r0 |
-| bash-locale-ro | 5.2.21-r0 |
-| bash-locale-ru | 5.2.21-r0 |
-| bash-locale-sk | 5.2.21-r0 |
-| bash-locale-sl | 5.2.21-r0 |
-| bash-locale-sr | 5.2.21-r0 |
-| bash-locale-sv | 5.2.21-r0 |
-| bash-locale-tr | 5.2.21-r0 |
-| bash-locale-uk | 5.2.21-r0 |
-| bash-locale-vi | 5.2.21-r0 |
-| bash-locale-zh-cn | 5.2.21-r0 |
-| bash-locale-zh-tw | 5.2.21-r0 |
-| bash-ptest | 5.2.21-r0 |
-| bash-src | 5.2.21-r0 |
-| bat | 0.26.1-r1 |
-| bat-dbg | 0.26.1-r1 |
-| bat-dev | 0.26.1-r1 |
-| bat-doc | 0.26.1-r1 |
-| cloudflared | 2026.10.7-r0 |
-| cloudflared-dbg | 2026.10.7-r0 |
-| cloudflared-dev | 2026.10.7-r0 |
+| bash | 5.2.21-r1.0 |
+| bash-bashbug | 5.2.21-r1.0 |
+| bash-dbg | 5.2.21-r1.0 |
+| bash-dev | 5.2.21-r1.0 |
+| bash-doc | 5.2.21-r1.0 |
+| bash-loadable | 5.2.21-r1.0 |
+| bash-locale-af | 5.2.21-r1.0 |
+| bash-locale-bg | 5.2.21-r1.0 |
+| bash-locale-ca | 5.2.21-r1.0 |
+| bash-locale-cs | 5.2.21-r1.0 |
+| bash-locale-da | 5.2.21-r1.0 |
+| bash-locale-de | 5.2.21-r1.0 |
+| bash-locale-el | 5.2.21-r1.0 |
+| bash-locale-en+boldquot | 5.2.21-r1.0 |
+| bash-locale-en+quot | 5.2.21-r1.0 |
+| bash-locale-eo | 5.2.21-r1.0 |
+| bash-locale-es | 5.2.21-r1.0 |
+| bash-locale-et | 5.2.21-r1.0 |
+| bash-locale-fi | 5.2.21-r1.0 |
+| bash-locale-fr | 5.2.21-r1.0 |
+| bash-locale-ga | 5.2.21-r1.0 |
+| bash-locale-gl | 5.2.21-r1.0 |
+| bash-locale-hr | 5.2.21-r1.0 |
+| bash-locale-hu | 5.2.21-r1.0 |
+| bash-locale-id | 5.2.21-r1.0 |
+| bash-locale-it | 5.2.21-r1.0 |
+| bash-locale-ja | 5.2.21-r1.0 |
+| bash-locale-ko | 5.2.21-r1.0 |
+| bash-locale-lt | 5.2.21-r1.0 |
+| bash-locale-nb | 5.2.21-r1.0 |
+| bash-locale-nl | 5.2.21-r1.0 |
+| bash-locale-pl | 5.2.21-r1.0 |
+| bash-locale-pt | 5.2.21-r1.0 |
+| bash-locale-pt-br | 5.2.21-r1.0 |
+| bash-locale-ro | 5.2.21-r1.0 |
+| bash-locale-ru | 5.2.21-r1.0 |
+| bash-locale-sk | 5.2.21-r1.0 |
+| bash-locale-sl | 5.2.21-r1.0 |
+| bash-locale-sr | 5.2.21-r1.0 |
+| bash-locale-sv | 5.2.21-r1.0 |
+| bash-locale-tr | 5.2.21-r1.0 |
+| bash-locale-uk | 5.2.21-r1.0 |
+| bash-locale-vi | 5.2.21-r1.0 |
+| bash-locale-zh-cn | 5.2.21-r1.0 |
+| bash-locale-zh-tw | 5.2.21-r1.0 |
+| bash-ptest | 5.2.21-r1.0 |
+| bash-src | 5.2.21-r1.0 |
+| bat | 0.27.0-r1.0 |
+| bat-dbg | 0.27.0-r1.0 |
+| bat-dev | 0.27.0-r1.0 |
+| bat-doc | 0.27.0-r1.0 |
+| cloudflared | 2026.12.0-r0.0 |
+| cloudflared-dbg | 2026.12.0-r0.0 |
+| cloudflared-dev | 2026.12.0-r0.0 |
 | cpp-for-nvcc | 10.3.0-r0 |
 | cpp-for-nvcc-symlinks | 10.3.0-r0 |
 | cuda-cupti | 11.4.298+1-r0 |
@@ -142,19 +142,23 @@ Package names and their exact RPM version-release values, read from each RPM hea
 | diffutils-locale-zh-tw | 3.10-r0 |
 | diffutils-ptest | 3.10-r0 |
 | diffutils-src | 3.10-r0 |
-| fastfetch | 2.70.0-r0 |
-| fastfetch-dbg | 2.70.0-r0 |
-| fastfetch-dev | 2.70.0-r0 |
-| fastfetch-doc | 2.70.0-r0 |
-| fastfetch-src | 2.70.0-r0 |
+| distrobox | 1.8.2.6-r0.0 |
+| distrobox-dbg | 1.8.2.6-r0.0 |
+| distrobox-dev | 1.8.2.6-r0.0 |
+| distrobox-doc | 1.8.2.6-r0.0 |
+| fastfetch | 2.72.0-r0.0 |
+| fastfetch-dbg | 2.72.0-r0.0 |
+| fastfetch-dev | 2.72.0-r0.0 |
+| fastfetch-doc | 2.72.0-r0.0 |
+| fastfetch-src | 2.72.0-r0.0 |
 | fio | 3.36+git0+b2403d413e-r0 |
 | fio-dbg | 3.36+git0+b2403d413e-r0 |
 | fio-dev | 3.36+git0+b2403d413e-r0 |
 | fio-doc | 3.36+git0+b2403d413e-r0 |
 | fio-src | 3.36+git0+b2403d413e-r0 |
-| fzf | 0.74.5-r0 |
-| fzf-dbg | 0.74.5-r0 |
-| fzf-dev | 0.74.5-r0 |
+| fzf | 0.76.0-r0.0 |
+| fzf-dbg | 0.76.0-r0.0 |
+| fzf-dev | 0.76.0-r0.0 |
 | g++-for-nvcc | 10.3.0-r0 |
 | g++-for-nvcc-symlinks | 10.3.0-r0 |
 | gcc-for-nvcc | 10.3.0-r0 |
@@ -248,6 +252,11 @@ Package names and their exact RPM version-release values, read from each RPM hea
 | nano-locale-zh-cn | 7.2-r0 |
 | nano-locale-zh-tw | 7.2-r0 |
 | nano-src | 7.2-r0 |
+| ncdu | 1.22-r0.0 |
+| ncdu-dbg | 1.22-r0.0 |
+| ncdu-dev | 1.22-r0.0 |
+| ncdu-doc | 1.22-r0.0 |
+| ncdu-src | 1.22-r0.0 |
 | ncurses | 6.4-r0 |
 | ncurses-dbg | 6.4-r0 |
 | ncurses-dev | 6.4-r0 |
@@ -260,14 +269,14 @@ Package names and their exact RPM version-release values, read from each RPM hea
 | neofetch | 7.1.0-r3 |
 | neofetch-dbg | 7.1.0-r3 |
 | neofetch-dev | 7.1.0-r3 |
-| neovim | 0.12.6-r0 |
-| neovim-dbg | 0.12.6-r0 |
-| neovim-dev | 0.12.6-r0 |
-| neovim-doc | 0.12.6-r0 |
-| nodejs24 | 24.22.2-r0 |
-| nodejs24-dbg | 24.22.2-r0 |
-| nodejs24-dev | 24.22.2-r0 |
-| nodejs24-doc | 24.22.2-r0 |
+| neovim | 0.13.0-r0.0 |
+| neovim-dbg | 0.13.0-r0.0 |
+| neovim-dev | 0.13.0-r0.0 |
+| neovim-doc | 0.13.0-r0.0 |
+| nodejs24 | 24.24.0-r0.0 |
+| nodejs24-dbg | 24.24.0-r0.0 |
+| nodejs24-dev | 24.24.0-r0.0 |
+| nodejs24-doc | 24.24.0-r0.0 |
 | nsight-compute-cli | 2022.3.0.22+1-r0 |
 | nsight-compute-cli-dbg | 2022.3.0.22+1-r0 |
 | nsight-compute-cli-dev | 2022.3.0.22+1-r0 |
@@ -319,9 +328,9 @@ Package names and their exact RPM version-release values, read from each RPM hea
 | python3-idle | 3.12.15-r0 |
 | python3-image | 3.12.15-r0 |
 | python3-io | 3.12.15-r0 |
-| python3-jetson-stats | 7.2.2-r0 |
-| python3-jetson-stats-dbg | 7.2.2-r0 |
-| python3-jetson-stats-dev | 7.2.2-r0 |
+| python3-jetson-stats | 7.3.0-r0.0 |
+| python3-jetson-stats-dbg | 7.3.0-r0.0 |
+| python3-jetson-stats-dev | 7.3.0-r0.0 |
 | python3-json | 3.12.15-r0 |
 | python3-logging | 3.12.15-r0 |
 | python3-mailbox | 3.12.15-r0 |
@@ -340,9 +349,9 @@ Package names and their exact RPM version-release values, read from each RPM hea
 | python3-numpy-ptest | 1.26.4-r0 |
 | python3-numpy-src | 1.26.4-r0 |
 | python3-numpy-staticdev | 1.26.4-r0 |
-| python3-nvidia-ml-py | 13.615.71-r1 |
-| python3-nvidia-ml-py-dbg | 13.615.71-r1 |
-| python3-nvidia-ml-py-dev | 13.615.71-r1 |
+| python3-nvidia-ml-py | 13.620.70-r1.0 |
+| python3-nvidia-ml-py-dbg | 13.620.70-r1.0 |
+| python3-nvidia-ml-py-dev | 13.620.70-r1.0 |
 | python3-onnx | 1.16.2-r0 |
 | python3-onnx-dbg | 1.16.2-r0 |
 | python3-onnx-dev | 1.16.2-r0 |
@@ -387,49 +396,49 @@ Package names and their exact RPM version-release values, read from each RPM hea
 | python3-xmlrpc | 3.12.15-r0 |
 | python3-zipapp | 3.12.15-r0 |
 | python3-zoneinfo | 3.12.15-r0 |
-| sysstat | 12.7.5-r0 |
-| sysstat-dbg | 12.7.5-r0 |
-| sysstat-dev | 12.7.5-r0 |
-| sysstat-doc | 12.7.5-r0 |
-| sysstat-locale-af | 12.7.5-r0 |
-| sysstat-locale-be | 12.7.5-r0 |
-| sysstat-locale-cs | 12.7.5-r0 |
-| sysstat-locale-da | 12.7.5-r0 |
-| sysstat-locale-de | 12.7.5-r0 |
-| sysstat-locale-eo | 12.7.5-r0 |
-| sysstat-locale-es | 12.7.5-r0 |
-| sysstat-locale-eu | 12.7.5-r0 |
-| sysstat-locale-fi | 12.7.5-r0 |
-| sysstat-locale-fr | 12.7.5-r0 |
-| sysstat-locale-fur | 12.7.5-r0 |
-| sysstat-locale-gl | 12.7.5-r0 |
-| sysstat-locale-hr | 12.7.5-r0 |
-| sysstat-locale-hu | 12.7.5-r0 |
-| sysstat-locale-id | 12.7.5-r0 |
-| sysstat-locale-it | 12.7.5-r0 |
-| sysstat-locale-ja | 12.7.5-r0 |
-| sysstat-locale-ka | 12.7.5-r0 |
-| sysstat-locale-ko | 12.7.5-r0 |
-| sysstat-locale-ky | 12.7.5-r0 |
-| sysstat-locale-lv | 12.7.5-r0 |
-| sysstat-locale-mt | 12.7.5-r0 |
-| sysstat-locale-nb | 12.7.5-r0 |
-| sysstat-locale-nl | 12.7.5-r0 |
-| sysstat-locale-nn | 12.7.5-r0 |
-| sysstat-locale-pl | 12.7.5-r0 |
-| sysstat-locale-pt | 12.7.5-r0 |
-| sysstat-locale-pt-br | 12.7.5-r0 |
-| sysstat-locale-ro | 12.7.5-r0 |
-| sysstat-locale-ru | 12.7.5-r0 |
-| sysstat-locale-sk | 12.7.5-r0 |
-| sysstat-locale-sr | 12.7.5-r0 |
-| sysstat-locale-sv | 12.7.5-r0 |
-| sysstat-locale-tr | 12.7.5-r0 |
-| sysstat-locale-uk | 12.7.5-r0 |
-| sysstat-locale-vi | 12.7.5-r0 |
-| sysstat-locale-zh-cn | 12.7.5-r0 |
-| sysstat-locale-zh-tw | 12.7.5-r0 |
-| sysstat-src | 12.7.5-r0 |
+| sysstat | 12.7.5-r1.0 |
+| sysstat-dbg | 12.7.5-r1.0 |
+| sysstat-dev | 12.7.5-r1.0 |
+| sysstat-doc | 12.7.5-r1.0 |
+| sysstat-locale-af | 12.7.5-r1.0 |
+| sysstat-locale-be | 12.7.5-r1.0 |
+| sysstat-locale-cs | 12.7.5-r1.0 |
+| sysstat-locale-da | 12.7.5-r1.0 |
+| sysstat-locale-de | 12.7.5-r1.0 |
+| sysstat-locale-eo | 12.7.5-r1.0 |
+| sysstat-locale-es | 12.7.5-r1.0 |
+| sysstat-locale-eu | 12.7.5-r1.0 |
+| sysstat-locale-fi | 12.7.5-r1.0 |
+| sysstat-locale-fr | 12.7.5-r1.0 |
+| sysstat-locale-fur | 12.7.5-r1.0 |
+| sysstat-locale-gl | 12.7.5-r1.0 |
+| sysstat-locale-hr | 12.7.5-r1.0 |
+| sysstat-locale-hu | 12.7.5-r1.0 |
+| sysstat-locale-id | 12.7.5-r1.0 |
+| sysstat-locale-it | 12.7.5-r1.0 |
+| sysstat-locale-ja | 12.7.5-r1.0 |
+| sysstat-locale-ka | 12.7.5-r1.0 |
+| sysstat-locale-ko | 12.7.5-r1.0 |
+| sysstat-locale-ky | 12.7.5-r1.0 |
+| sysstat-locale-lv | 12.7.5-r1.0 |
+| sysstat-locale-mt | 12.7.5-r1.0 |
+| sysstat-locale-nb | 12.7.5-r1.0 |
+| sysstat-locale-nl | 12.7.5-r1.0 |
+| sysstat-locale-nn | 12.7.5-r1.0 |
+| sysstat-locale-pl | 12.7.5-r1.0 |
+| sysstat-locale-pt | 12.7.5-r1.0 |
+| sysstat-locale-pt-br | 12.7.5-r1.0 |
+| sysstat-locale-ro | 12.7.5-r1.0 |
+| sysstat-locale-ru | 12.7.5-r1.0 |
+| sysstat-locale-sk | 12.7.5-r1.0 |
+| sysstat-locale-sr | 12.7.5-r1.0 |
+| sysstat-locale-sv | 12.7.5-r1.0 |
+| sysstat-locale-tr | 12.7.5-r1.0 |
+| sysstat-locale-uk | 12.7.5-r1.0 |
+| sysstat-locale-vi | 12.7.5-r1.0 |
+| sysstat-locale-zh-cn | 12.7.5-r1.0 |
+| sysstat-locale-zh-tw | 12.7.5-r1.0 |
+| sysstat-src | 12.7.5-r1.0 |
 | tegra-nvpmodel | 35.6.4-r0 |
 | tegra-nvpmodel-base | 35.6.4+20260126234748-r1 |
 | tegra-nvpower | 35.6.4+20260126234748-r0 |
