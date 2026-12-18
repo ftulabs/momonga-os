@@ -280,7 +280,7 @@ def update_inventory(
         raise FeedError(f"Cannot update package inventory {path}: {error}") from error
 
 
-def run_version_checks() -> tuple[list[tuple[str, str, str, str, str]], list[str]]:
+def run_version_checks() -> tuple[list[tuple[str, str, str, str, str, str | None]], list[str]]:
     results = []
     errors = []
     for recipe, check in sorted(VERSION_CHECKS.items()):
@@ -289,8 +289,15 @@ def run_version_checks() -> tuple[list[tuple[str, str, str, str, str]], list[str
         except (OSError, ValueError, TimeoutError) as error:
             errors.append(f"{recipe}: {error}")
             continue
-        status = "current" if latest == check.current_version else "update available"
-        results.append((recipe, check.current_version, latest, status, check.source))
+        if latest == check.current_version:
+            status = "current"
+        elif check.hold_reason:
+            status = "held"
+        else:
+            status = "update available"
+        results.append(
+            (recipe, check.current_version, latest, status, check.source, check.hold_reason)
+        )
     return results, errors
 
 
@@ -300,8 +307,9 @@ def command_check(_: argparse.Namespace) -> int:
         f"{len(RECIPE_TARGETS)} curated recipes."
     )
     results, errors = run_version_checks()
-    for recipe, current, latest, status, source in results:
-        print(f"{recipe:28} {current:18} {latest:18} {status:16} {source}")
+    for recipe, current, latest, status, source, hold_reason in results:
+        note = f" ({hold_reason})" if status == "held" and hold_reason else ""
+        print(f"{recipe:28} {current:18} {latest:18} {status:16} {source}{note}")
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     return 1 if errors else 0

@@ -3,7 +3,7 @@ HOMEPAGE = "https://developers.cloudflare.com/cloudflare-one/connections/connect
 LICENSE = "CLOSED"
 
 SRC_URI = "https://github.com/cloudflare/cloudflared/releases/download/${PV}/cloudflared-linux-arm64;name=cloudflared"
-SRC_URI[cloudflared.sha256sum] = "113022beb797eb4bb1fa4a32f451aac7ea013dbfad1a55ee22b59c424bf2d373"
+SRC_URI[cloudflared.sha256sum] = "4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947"
 
 S = "${WORKDIR}"
 

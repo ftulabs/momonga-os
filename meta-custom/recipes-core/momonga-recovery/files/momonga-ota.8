@@ -1,0 +1,69 @@
+.TH MOMONGA-OTA 8 "December 2026" "Momonga" "System Administration"
+.SH NAME
+momonga-ota \- install and inspect A/B root filesystem updates
+.SH SYNOPSIS
+.B momonga-ota
+.B install
+.I manifest image
+.br
+.B momonga-ota status
+.br
+.B momonga-ota
+.B \-\-help
+.SH DESCRIPTION
+.B momonga-ota
+writes a compressed root filesystem image to the inactive A/B rootfs slot.
+It validates the manifest, streams the Zstandard image to the target, reads
+the written data back to verify its SHA-256 digest, preserves available SSH
+host keys and Tailscale state, and selects the slot for a trial boot.
+.PP
+The command does not reboot the system. Reboot only after it reports that the
+target slot is staged.
+.SH COMMANDS
+.TP
+.BI install " manifest image"
+Install an update. Both arguments may be local paths or HTTP(S) URLs. The
+manifest must contain exactly one positive
+.B size=
+value and one 64-character lowercase hexadecimal
+.B sha256=
+value. These describe the uncompressed ext4 image. The image argument must be
+the matching Zstandard-compressed rootfs image.
+.TP
+.B status
+Display the current and active rootfs slots and report whether this boot is
+still on trial.
+.TP
+.B \-\-help
+Display command usage.
+.SH INSTALLATION DETAILS
+The command must run as root. It refuses to run while another update is in
+progress, while the current slot is on trial, or if the target partition is
+mounted. The running rootfs is never selected as the write target.
+.PP
+After writing, the command verifies the target against the manifest before
+selecting it for the next boot. On the first boot, the
+.B momonga-boot-trial
+service checks SSH, the default route, and Tailscale. If the board is not
+reachable within 10 minutes, it reboots; UEFI eventually falls back to the
+previous slot after the configured retries.
+.PP
+The SHA-256 check detects a mismatch between the image and manifest; it does
+not authenticate who supplied either file. Obtain both from a trusted source.
+.SH FILES
+.TP
+.I /run/momonga-ota.lock
+Exclusive update lock.
+.TP
+.I /var/lib/momonga/boot-trial
+Marker placed in the staged rootfs to request trial-boot verification.
+.SH EXIT STATUS
+.TP
+.B 0
+The requested command completed successfully.
+.TP
+.B nonzero
+The command failed. Error details are written to standard error.
+.SH SEE ALSO
+.BR nvbootctrl (8),
+.BR momonga-boot-trial (8)

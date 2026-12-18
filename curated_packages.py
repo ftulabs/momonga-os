@@ -60,13 +60,18 @@ class VersionCheck:
     current_version: str
     source: str
     fetch_latest: Callable[[], str]
+    hold_reason: str | None = None
 
 
 VERSION_CHECKS: dict[str, VersionCheck] = {}
 
 
 def version_check(
-    *, recipe: str, current_version: str, source: str
+    *,
+    recipe: str,
+    current_version: str,
+    source: str,
+    hold_reason: str | None = None,
 ) -> Callable[[Callable[[], str]], Callable[[], str]]:
     """Register a decorated function that returns the upstream version."""
 
@@ -80,6 +85,7 @@ def version_check(
             current_version=current_version,
             source=source,
             fetch_latest=fetch_latest,
+            hold_reason=hold_reason,
         )
         return fetch_latest
 
@@ -138,7 +144,7 @@ def check_bat() -> str:
 
 
 @version_check(
-    recipe="cloudflared", current_version="2026.12.0", source="GitHub release"
+    recipe="cloudflared", current_version="2026.12.2", source="GitHub release"
 )
 def check_cloudflared() -> str:
     return _github_release("cloudflare/cloudflared")
@@ -218,19 +224,32 @@ def check_distro() -> str:
     return _pypi_release("distro")
 
 
-@version_check(recipe="python3-smbus2", current_version="0.4.3", source="PyPI")
+@version_check(
+    recipe="python3-smbus2",
+    current_version="0.4.3",
+    source="PyPI",
+    hold_reason="upstream meta-python recipe",
+)
 def check_smbus2() -> str:
     return _pypi_release("smbus2")
 
 
 @version_check(
-    recipe="python3-numpy", current_version="1.26.4", source="PyPI"
+    recipe="python3-numpy",
+    current_version="1.26.4",
+    source="PyPI",
+    hold_reason="Scarthgap core; NumPy 2.x breaks TensorRT 8.5 ABI",
 )
 def check_numpy() -> str:
     return _pypi_release("numpy")
 
 
-@version_check(recipe="python3-onnx", current_version="1.16.2", source="PyPI")
+@version_check(
+    recipe="python3-onnx",
+    current_version="1.16.2",
+    source="PyPI",
+    hold_reason="pinned for Scarthgap protobuf 4.x (1.23+ needs protobuf>=6.31.1 & ml-dtypes)",
+)
 def check_onnx() -> str:
     return _pypi_release("onnx")
 
@@ -239,13 +258,17 @@ def check_onnx() -> str:
     recipe="python3-onnx-graphsurgeon",
     current_version="0.5.8",
     source="PyPI",
+    hold_reason="pinned; 0.6.1+ requires ml-dtypes",
 )
 def check_onnx_graphsurgeon() -> str:
     return _pypi_release("onnx-graphsurgeon")
 
 
 @version_check(
-    recipe="python3-polygraphy", current_version="0.43.1", source="PyPI"
+    recipe="python3-polygraphy",
+    current_version="0.43.1",
+    source="PyPI",
+    hold_reason="pinned to TensorRT 8.5 release branch",
 )
 def check_polygraphy() -> str:
     return _pypi_release("polygraphy")
