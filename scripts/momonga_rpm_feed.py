@@ -862,7 +862,8 @@ def _sign_and_verify(
 ) -> None:
     _check_signing_key()
     rpmsign, sign_env = _native_or_system_tool("rpmsign", tools_build_dir, "rpm-native")
-    rpm, rpm_env = _native_or_system_tool("rpm", tools_build_dir, "rpm-native")
+    rpmdb, rpmdb_env = _native_or_system_tool("rpmdb", tools_build_dir, "rpm-native")
+    rpmkeys, rpmkeys_env = _native_or_system_tool("rpmkeys", tools_build_dir, "rpm-native")
 
     for filename in new_rpms:
         run(
@@ -878,21 +879,21 @@ def _sign_and_verify(
 
     database = stage.parent / "rpmdb"
     database.mkdir()
-    run([rpm, "--dbpath", str(database), "--initdb"], env=rpm_env)
-    run([rpm, "--dbpath", str(database), "--import", str(key_path)], env=rpm_env)
+    run([rpmdb, "--dbpath", str(database), "--initdb"], env=rpmdb_env)
+    run([rpmkeys, "--dbpath", str(database), "--import", str(key_path)], env=rpmkeys_env)
     if previous_key_path and previous_key_path.is_file():
-        run([rpm, "--dbpath", str(database), "--import", str(previous_key_path)], env=rpm_env)
+        run([rpmkeys, "--dbpath", str(database), "--import", str(previous_key_path)], env=rpmkeys_env)
     for rpm_path in sorted(stage.glob("*.rpm")):
         result = run(
             [
-                rpm,
+                rpmkeys,
                 "--dbpath",
                 str(database),
                 "--checksig",
                 "--verbose",
                 str(rpm_path),
             ],
-            env=rpm_env,
+            env=rpmkeys_env,
             capture_output=True,
         )
         output = result.stdout + result.stderr
