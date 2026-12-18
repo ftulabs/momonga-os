@@ -29,6 +29,7 @@ RECIPE_TARGETS = (
     "neofetch",
     "fastfetch",
     "momonga-locale",
+    "momonga-recovery",
     "nsight-compute-cli",
     "nsight-systems-cli",
     "openssl",

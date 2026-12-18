@@ -15,82 +15,220 @@ set -euo pipefail
 shopt -s nullglob
 
 trial_marker=/var/lib/momonga/boot-trial
+ota_mount_dir=
+ota_mount_active=0
 
-die() { printf 'momonga-ota: %s\n' "$*" >&2; exit 1; }
+die() { printf 'momonga-ota: error: %s\n' "$*" >&2; exit 1; }
+warn() { printf 'momonga-ota: warning: %s\n' "$*" >&2; }
 log() { printf 'momonga-ota: %s\n' "$*" >&2; }
+step() { printf '==> %s\n' "$*" >&2; }
+
+usage() {
+    cat << 'EOF'
+Usage:
+  momonga-ota install <manifest> <image>
+  momonga-ota status
+  momonga-ota --help
+
+Commands:
+  install   Write a compressed rootfs image (.rootfs.ext4.zst) to the inactive
+            A/B slot, verify its SHA-256 digest, copy SSH host keys and
+            Tailscale state, and select the slot for a trial boot.
+            <manifest> and <image> may be local file paths or http(s) URLs.
+  status    Show A/B rootfs slot information and whether this boot is on trial.
+EOF
+}
+
+require_cmds() {
+    local cmd
+    for cmd in "$@"; do
+        command -v "$cmd" > /dev/null 2>&1 || die "required command not found: $cmd"
+    done
+}
+
+cleanup_mount() {
+    local mount_dir=${ota_mount_dir:-}
+    [[ -n $mount_dir ]] || return 0
+
+    if (( ota_mount_active )); then
+        if ! umount "$mount_dir"; then
+            log "failed to unmount temporary rootfs at $mount_dir"
+            return 1
+        fi
+        ota_mount_active=0
+    fi
+    if ! rmdir "$mount_dir"; then
+        log "failed to remove temporary mount directory $mount_dir"
+        return 1
+    fi
+    ota_mount_dir=
+}
+
+cleanup_on_exit() {
+    local exit_status=$?
+    trap - EXIT INT TERM HUP
+    if ! cleanup_mount && (( exit_status == 0 )); then
+        exit_status=1
+    fi
+    exit "$exit_status"
+}
+
+handle_signal() {
+    log "interrupted by SIG$1"
+    exit 1
+}
+
+validate_source() {
+    local src=$1 label=$2
+    [[ -n $src ]] || die "$label path or URL must not be empty"
+    case $src in
+    http://* | https://*) ;;
+    *)
+        [[ -e $src ]] || die "$label file not found: $src"
+        [[ ! -d $src ]] || die "$label must be a file, not a directory: $src"
+        [[ -r $src ]] || die "$label file is not readable (check permissions): $src"
+        ;;
+    esac
+}
 
 fetch() {
     case $1 in
-    http://* | https://*) curl -fsSL --retry 3 "$1" ;;
+    http://* | https://*) curl -fsSL --connect-timeout 30 --retry 3 "$1" ;;
     *) cat -- "$1" ;;
     esac
 }
 
 status() {
-    nvbootctrl -t rootfs dump-slots-info
+    require_cmds nvbootctrl
+    step "Querying rootfs A/B slot status"
+    if ! nvbootctrl -t rootfs dump-slots-info; then
+        die "failed to query rootfs slot status (run as root and ensure rootfs A/B is enabled)"
+    fi
     if [[ -e $trial_marker ]]; then
-        echo "This boot is on trial: journalctl -b -u momonga-boot-trial"
+        echo ""
+        echo "Trial status: ACTIVE ($trial_marker present)"
+        echo "Check logs:   journalctl -b -u momonga-boot-trial"
+    else
+        echo ""
+        echo "Trial status: verified (normal boot)"
     fi
 }
 
 install_image() {
-    local manifest=$1 image=$2 cur target part dev info size sha got mnt
+    local manifest=$1 image=$2 cur target part dev info size sha got part_size root_src root_dev
+    local -a ssh_keys
 
-    (( EUID == 0 )) || die "run as root"
-    exec 9> /run/momonga-ota.lock
-    flock -n 9 || die "another momonga-ota is running"
-    [[ ! -e $trial_marker ]] || die "the running slot is still on trial; let it verify first"
+    step "[1/5] Checking privileges, lock, and target A/B slot"
+    require_cmds nvbootctrl flock readlink findmnt blockdev curl zstd dd head \
+        sha256sum mktemp mount umount cp install rm rmdir sed cat
 
-    cur=$(nvbootctrl -t rootfs get-current-slot)
+    (( EUID == 0 )) || die "must be run as root (try: sudo momonga-ota install ...)"
+    exec 9> /run/momonga-ota.lock || die "cannot open lock file /run/momonga-ota.lock"
+    flock -n 9 || die "another momonga-ota process is already running (/run/momonga-ota.lock)"
+    [[ ! -e $trial_marker ]] || die "the running slot is still on trial ($trial_marker exists); wait for momonga-boot-trial to verify it first"
+
+    validate_source "$manifest" "manifest"
+    validate_source "$image" "image"
+
+    cur=$(nvbootctrl -t rootfs get-current-slot) || die "failed to get current rootfs slot (is rootfs A/B enabled?)"
     case $cur in
     0) target=1 part=APP_b ;;
     1) target=0 part=APP ;;
-    *) die "rootfs A/B is not enabled (current slot: $cur)" ;;
+    *) die "rootfs A/B is not enabled (current slot: ${cur:-unknown})" ;;
     esac
-    dev=$(readlink -f "/dev/disk/by-partlabel/$part")
-    [[ -b $dev ]] || die "no partition $part"
-    ! findmnt -rn -S "$dev" > /dev/null || die "$dev is mounted"
+    dev=$(readlink -f "/dev/disk/by-partlabel/$part" 2> /dev/null || true)
+    [[ -n $dev && -b $dev ]] || die "partition $part not found (/dev/disk/by-partlabel/$part)"
+    ! findmnt -rn -S "$dev" > /dev/null || die "target partition $dev ($part) is currently mounted; unmount it first"
+    root_src=$(findmnt -rn -o SOURCE / 2> /dev/null || true)
+    if [[ -n $root_src ]]; then
+        root_dev=$(readlink -f "$root_src" 2> /dev/null || true)
+        [[ $root_dev != "$dev" ]] || die "refusing to overwrite active root device $dev"
+    fi
+    log "current slot: $cur -> target slot: $target ($part, $dev)"
 
-    info=$(fetch "$manifest") || die "cannot read $manifest"
+    step "[2/5] Fetching and validating manifest ($manifest)"
+    info=$(fetch "$manifest") || die "cannot read manifest from $manifest"
+    info=${info//$'\r'/}
     size=$(sed -n 's/^size=\([0-9]\+\)$/\1/p' <<< "$info")
     sha=$(sed -n 's/^sha256=\([0-9a-f]\{64\}\)$/\1/p' <<< "$info")
-    [[ -n $size && -n $sha ]] || die "$manifest has no size= and sha256= lines"
-    (( size <= $(blockdev --getsize64 "$dev") )) || die "image ($size bytes) does not fit $part"
+    [[ $size =~ ^[1-9][0-9]*$ ]] || die "invalid manifest ($manifest): must contain exactly one positive integer 'size=' line"
+    [[ $sha =~ ^[0-9a-f]{64}$ ]] || die "invalid manifest ($manifest): must contain exactly one 64-hex-char 'sha256=' line"
+    part_size=$(blockdev --getsize64 "$dev") || die "cannot read capacity of block device $dev"
+    [[ $part_size =~ ^[1-9][0-9]*$ ]] || die "invalid block device size reported for $dev: $part_size"
+    (( ${#size} <= 18 && size <= part_size )) || die "image ($size bytes) exceeds partition $part capacity ($part_size bytes)"
+    log "manifest verified: size=$size bytes, sha256=${sha:0:12}..."
 
-    log "writing slot $target ($part, $dev)"
-    fetch "$image" | zstd -dc | dd of="$dev" bs=4M iflag=fullblock conv=fsync status=progress
-    # Drop the cached blocks so the check reads back what reached the eMMC.
-    blockdev --flushbufs "$dev"
-    got=$(head -c "$size" "$dev" | sha256sum)
-    [[ ${got%% *} == "$sha" ]] || die "slot $target does not match the image; slot $cur stays active"
-    log "slot $target matches the image"
+    step "[3/5] Streaming and writing rootfs image to slot $target ($dev)"
+    if ! fetch "$image" | zstd -dc | dd of="$dev" bs=4M iflag=fullblock,count_bytes \
+        count="$size" conv=fsync status=progress; then
+        die "failed to fetch, decompress, or write image to slot $target ($dev); active boot slot remains $cur"
+    fi
 
-    mnt=$(mktemp -d)
-    mount "$dev" "$mnt"
-    trap "umount '$mnt'; rmdir '$mnt'" EXIT
+    step "[4/5] Verifying written image against manifest SHA-256"
+    blockdev --flushbufs "$dev" || die "failed to flush block buffers for $dev"
+    got=$(head -c "$size" "$dev" | sha256sum) || die "failed to read back slot $target ($dev) for verification"
+    [[ ${got%% *} == "$sha" ]] || die "checksum mismatch on slot $target (expected $sha, got ${got%% *}); active boot slot remains $cur"
+    log "slot $target checksum verified"
+
+    step "[5/5] Preserving board identity and arming trial boot"
+    ota_mount_dir=$(mktemp -d) || die "cannot create temporary mount directory"
+    trap 'handle_signal INT' INT
+    trap 'handle_signal TERM' TERM
+    trap 'handle_signal HUP' HUP
+    trap cleanup_on_exit EXIT
+    if ! mount "$dev" "$ota_mount_dir"; then
+        cleanup_mount || true
+        trap - EXIT INT TERM HUP
+        die "cannot mount target slot $dev to preserve SSH/Tailscale identity"
+    fi
+    ota_mount_active=1
     # Same SSH host keys and the same Tailscale node, so the board keeps its
     # tailnet address and ssh does not see a changed host.
-    for key in /etc/ssh/ssh_host_*key*; do
-        cp -p "$key" "$mnt/etc/ssh/"
-    done
-    if [[ -d /var/lib/tailscale ]]; then
-        rm -rf "$mnt/var/lib/tailscale"
-        cp -a /var/lib/tailscale "$mnt/var/lib/"
+    ssh_keys=(/etc/ssh/ssh_host_*key*)
+    if (( ${#ssh_keys[@]} > 0 )); then
+        log "copying ${#ssh_keys[@]} SSH host key file(s) to target slot"
+        install -d "$ota_mount_dir/etc/ssh" || die "cannot create $ota_mount_dir/etc/ssh"
+        for key in "${ssh_keys[@]}"; do
+            cp -p "$key" "$ota_mount_dir/etc/ssh/" || die "failed to copy SSH host key $key to target slot"
+        done
+    else
+        warn "no SSH host keys found in /etc/ssh; target slot will generate new keys on boot"
     fi
-    install -d "$mnt${trial_marker%/*}"
-    : > "$mnt$trial_marker"
-    umount "$mnt"
-    rmdir "$mnt"
-    trap - EXIT
+    if [[ -d /var/lib/tailscale ]]; then
+        log "copying Tailscale state (/var/lib/tailscale) to target slot"
+        install -d "$ota_mount_dir/var/lib" || die "cannot create $ota_mount_dir/var/lib"
+        rm -rf "$ota_mount_dir/var/lib/tailscale" || die "failed to clear target Tailscale state"
+        cp -a /var/lib/tailscale "$ota_mount_dir/var/lib/" || die "failed to copy Tailscale state to target slot"
+    fi
+    log "creating trial marker ($trial_marker) in target slot"
+    install -d "$ota_mount_dir${trial_marker%/*}" || die "cannot create trial marker directory"
+    : > "$ota_mount_dir$trial_marker" || die "failed to write trial marker $trial_marker"
+    cleanup_mount || die "failed to clean up temporary mount at $ota_mount_dir"
+    trap - EXIT INT TERM HUP
 
-    nvbootctrl -t rootfs set-active-boot-slot "$target"
-    log "slot $target is active for the next boot, on trial. Reboot to start it. If it is not"
-    log "reachable (sshd, default route, Tailscale) within 10 minutes of each boot, it reboots,"
-    log "and the boot chain returns to slot $cur once the slot's retries are used up."
+    nvbootctrl -t rootfs set-active-boot-slot "$target" || die "failed to select slot $target for next boot; active boot slot remains $cur"
+    cat >&2 << EOF
+
+momonga-ota: slot $target ($part) is staged for the next boot in trial mode.
+
+Next steps:
+  1. Reboot the board to start slot $target.
+  2. On boot, momonga-boot-trial will verify sshd, default route, and Tailscale.
+  3. If unreachable within 10 minutes, the board reboots automatically and UEFI
+     falls back to slot $cur once retries are exhausted.
+EOF
 }
 
 case ${1:-} in
-install) (( $# == 3 )) || die "usage: momonga-ota install <manifest> <image>"; install_image "$2" "$3" ;;
-status) status ;;
-*) echo "usage: momonga-ota install <manifest> <image> | status" >&2; exit 2 ;;
+-h | --help) usage; exit 0 ;;
+install)
+    (( $# == 3 )) || { usage >&2; die "install requires <manifest> and <image>"; }
+    install_image "$2" "$3"
+    ;;
+status)
+    (( $# == 1 )) || { usage >&2; die "status takes no extra arguments"; }
+    status
+    ;;
+"") usage >&2; exit 2 ;;
+*) usage >&2; die "unknown command: $1" ;;
 esac

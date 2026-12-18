@@ -18,7 +18,7 @@ Run from the Poky checkout:
 ```sh
 source ./oe-init-build-env build-packages
 bitbake bash bat cloudflared cuda-cupti diffutils distrobox fio fzf gdbm glibc-locale libaio nano ncdu ncurses neovim nodejs24 \
-  neofetch fastfetch momonga-locale nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
+  neofetch fastfetch momonga-locale momonga-recovery nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
   python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
   python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
   sysstat tegra-tools tegra-nvpmodel-base tegra-nvpmodel tegra-nvpower \
@@ -38,7 +38,7 @@ first line reports checker coverage. Keep each checker's `current_version` in
 sync with its recipe PV. It does not edit recipes or checksums:
 
 The recipe tuple and decorated checks intentionally serve different purposes:
-`RECIPE_TARGETS` contains all 40 feed build targets, while only 17 currently
+`RECIPE_TARGETS` contains all 41 feed build targets, while only 17 currently
 have a verified upstream version checker. Do not derive build targets from the
 decorated functions; doing so would silently omit recipes without a reliable
 version endpoint. Add a checker only after verifying that its upstream source

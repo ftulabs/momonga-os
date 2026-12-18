@@ -11,30 +11,51 @@ set -u
 marker=/var/lib/momonga/boot-trial
 deadline=600 # seconds since boot
 
-uptime_s() { local u; read -r u _ < /proc/uptime; echo "${u%.*}"; }
+if [[ ! -e $marker ]]; then
+    echo "momonga-boot-trial: no trial marker at $marker; nothing to do"
+    exit 0
+fi
+
+uptime_s() {
+    local u=0
+    if read -r u _ < /proc/uptime 2> /dev/null; then
+        u=${u%.*}
+    fi
+    [[ $u =~ ^[0-9]+$ ]] || u=0
+    echo "$u"
+}
 sshd_ok() {
     timeout 5 bash -c 'exec 3<> /dev/tcp/127.0.0.1/22 && read -r -t 4 line <&3 && [[ $line == SSH-* ]]' 2> /dev/null
 }
-route_ok() { awk '$2 == "00000000" { found = 1 } END { exit !found }' /proc/net/route; }
+route_ok() {
+    [[ -r /proc/net/route ]] && awk '$2 == "00000000" { found = 1 } END { exit !found }' /proc/net/route
+}
 tailscale_ok() {
     timeout 10 tailscale status --json --peers=false 2> /dev/null | grep -q '"BackendState": *"Running"'
 }
 
-while (( $(uptime_s) < deadline )); do
+now=$(uptime_s)
+echo "momonga-boot-trial: trial boot active ($marker); waiting up to ${deadline}s for sshd, default route, and Tailscale"
+while (( now < deadline )); do
     if sshd_ok && route_ok && tailscale_ok; then
         if nvbootctrl verify; then
-            rm -f "$marker"
-            sync
-            echo "reachable $(uptime_s) s after boot: slot verified"
+            if ! rm -f "$marker"; then
+                echo "momonga-boot-trial: slot verified, but failed to remove $marker" >&2
+            fi
+            sync || true
+            echo "momonga-boot-trial: reachable $(uptime_s)s after boot; slot verified"
             exit 0
         fi
-        echo "nvbootctrl verify failed"
+        echo "momonga-boot-trial: nvbootctrl verify failed; retrying" >&2
     fi
-    sleep 5
+    sleep 5 || true
+    now=$(uptime_s)
 done
 
 ok() { "$@" && echo up || echo down; }
-echo "not reachable $deadline s after boot (sshd $(ok sshd_ok), default route $(ok route_ok)," \
-    "tailscale $(ok tailscale_ok)): rebooting"
-systemctl --no-block reboot
+echo "momonga-boot-trial: not reachable ${deadline}s after boot (sshd $(ok sshd_ok), default route $(ok route_ok), tailscale $(ok tailscale_ok)); rebooting" >&2
+if ! systemctl --no-block reboot; then
+    echo "momonga-boot-trial: systemctl --no-block reboot failed; forcing reboot" >&2
+    systemctl --no-block --force reboot || reboot -f || true
+fi
 exit 1

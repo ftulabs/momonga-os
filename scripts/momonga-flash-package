@@ -5,45 +5,123 @@
 # Usage: scripts/momonga-flash-package <build-dir> <out-dir> [rclone-remote:path]
 set -eu
 
-build_dir=${1:?build directory}
-out_dir=${2:?output directory}
+die() { printf 'momonga-flash-package: error: %s\n' "$*" >&2; exit 1; }
+step() { printf '==> %s\n' "$*" >&2; }
+usage() {
+    cat >&2 << EOF
+Usage:
+  $0 <build-dir> <out-dir> [rclone-remote:path]
+  $0 --help
+
+Collects the tegraflash bundle, UEFI capsules, zstd-compressed rootfs image,
+OTA manifest (.ota), flashing guide, and SHA256SUMS into <out-dir>, and
+optionally uploads the package with rclone.
+EOF
+}
+
+case ${1:-} in
+-h | --help)
+    usage
+    exit 0
+    ;;
+esac
+
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+    usage
+    exit 2
+fi
+
+build_dir=$1
+out_dir=$2
 remote=${3:-}
+[ -n "$build_dir" ] || die "build directory must not be empty"
+[ -n "$out_dir" ] || die "output directory must not be empty"
+
+for cmd in git zstd stat sha256sum sed readlink basename cp mkdir rm mv mktemp; do
+    command -v "$cmd" > /dev/null 2>&1 || die "required command not found: $cmd"
+done
+if [ -n "$remote" ]; then
+    command -v rclone > /dev/null 2>&1 || die "required command not found: rclone"
+fi
+
 image=${IMAGE:-core-image-minimal}
 machine=jetson-agx-xavier-devkit
-project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+project_root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd) || die "cannot resolve project root"
 deploy="$build_dir/tmp/deploy/images/$machine"
 bundle="$deploy/$image-$machine.rootfs.tegraflash.tar.gz"
+manifest_src="$deploy/$image-$machine.rootfs.manifest"
+rootfs="$deploy/$image-$machine.rootfs.ext4"
+flashing_tpl="$project_root/config/FLASHING.md.in"
 
-[ -e "$bundle" ] || { printf '%s\n' "missing $bundle" >&2; exit 1; }
-stamp=$(basename "$(readlink -f "$bundle")" | sed -n 's/.*rootfs-\([0-9]*\)\.tegraflash.*/\1/p')
-rev=$(git -C "$project_root" rev-parse --short HEAD)
+[ -d "$build_dir" ] || die "build directory does not exist: $build_dir"
+[ -d "$deploy" ] || die "deploy directory does not exist: $deploy"
+[ -e "$bundle" ] || die "missing tegraflash bundle: $bundle"
+[ -e "$manifest_src" ] || die "missing rootfs manifest: $manifest_src"
+[ -e "$rootfs" ] || die "missing rootfs image: $rootfs"
+[ -r "$flashing_tpl" ] || die "missing flashing template: $flashing_tpl"
+
+bundle_target=$(readlink -f "$bundle") || die "cannot resolve $bundle"
+stamp=$(basename "$bundle_target" | sed -n 's/.*rootfs-\([0-9]\+\)\.tegraflash.*/\1/p')
+[ -n "$stamp" ] || die "cannot parse build timestamp from $bundle_target"
+rev=$(git -C "$project_root" rev-parse --short HEAD) || die "cannot read git short revision from $project_root"
+full_rev=$(git -C "$project_root" rev-parse HEAD) || die "cannot read git revision from $project_root"
+
 name="momonga-$machine-$rev-$stamp"
 pkg="$out_dir/$name"
-mkdir -p "$pkg"
+mkdir -p "$out_dir" || die "cannot create output directory: $out_dir"
 
-cp -L "$bundle" "$pkg/$name.tegraflash.tar.gz"
-cp -L "$deploy/$image-$machine.rootfs.manifest" "$pkg/$name.manifest"
+stage=
+cleanup() {
+    if [ -n "${stage:-}" ] && [ -d "$stage" ]; then
+        rm -rf "$stage" || true
+    fi
+}
+trap cleanup EXIT INT TERM HUP
+
+stage=$(mktemp -d "$out_dir/.momonga-flash-package.XXXXXX") || die "cannot create staging directory in $out_dir"
+
+step "[1/4] Copying tegraflash bundle, manifest, and UEFI capsules ($name)"
+cp -L "$bundle" "$stage/$name.tegraflash.tar.gz" || die "failed to copy $bundle"
+cp -L "$manifest_src" "$stage/$name.manifest" || die "failed to copy $manifest_src"
 for cap in "$deploy/$machine-tegra-bl.cap" "$deploy/$machine-tegra-kernel.cap"; do
-    [ -e "$cap" ] && cp -L "$cap" "$pkg/"
+    if [ -e "$cap" ]; then
+        cp -L "$cap" "$stage/" || die "failed to copy capsule $cap"
+    fi
 done
+
+step "[2/4] Compressing rootfs image with zstd"
 # Root filesystem for momonga-ota: the ext4 image, compressed, and a manifest with
 # the size and digest of the uncompressed image to check the written slot against.
-rootfs="$deploy/$image-$machine.rootfs.ext4"
-[ -e "$rootfs" ] || { printf '%s\n' "missing $rootfs" >&2; exit 1; }
-zstd -q -T0 -10 < "$rootfs" > "$pkg/$name.rootfs.ext4.zst"
+zstd -q -T0 -10 < "$rootfs" > "$stage/$name.rootfs.ext4.zst" || die "failed to compress $rootfs with zstd"
+rootfs_size=$(stat -L -c %s "$rootfs") || die "failed to read size of $rootfs"
+rootfs_sha=$(sha256sum < "$rootfs" | cut -d' ' -f1) || die "failed to compute sha256 of $rootfs"
+[ -n "$rootfs_size" ] && [ -n "$rootfs_sha" ] || die "invalid rootfs metadata for $rootfs"
+
+step "[3/4] Writing OTA manifest ($name.ota), FLASHING.md, and SHA256SUMS"
 {
     printf 'image=%s\n' "$name.rootfs.ext4.zst"
-    printf 'size=%s\n' "$(stat -L -c %s "$rootfs")"
-    printf 'sha256=%s\n' "$(sha256sum < "$rootfs" | cut -d' ' -f1)"
-    printf 'rev=%s\n' "$(git -C "$project_root" rev-parse HEAD)"
-} > "$pkg/$name.ota"
-sed -e "s|@NAME@|$name|g" -e "s|@REV@|$(git -C "$project_root" rev-parse HEAD)|g" \
-    "$project_root/config/FLASHING.md.in" > "$pkg/FLASHING.md"
-(cd "$pkg" && sha256sum -- * > SHA256SUMS)
-printf '%s\n' "Package: $pkg"
+    printf 'size=%s\n' "$rootfs_size"
+    printf 'sha256=%s\n' "$rootfs_sha"
+    printf 'rev=%s\n' "$full_rev"
+} > "$stage/$name.ota" || die "failed to write $stage/$name.ota"
+
+sed -e "s|@NAME@|$name|g" -e "s|@REV@|$full_rev|g" \
+    "$flashing_tpl" > "$stage/FLASHING.md" || die "failed to generate FLASHING.md"
+
+(cd "$stage" && sha256sum -- * > .SHA256SUMS.tmp && mv .SHA256SUMS.tmp SHA256SUMS) || die "failed to generate SHA256SUMS"
+
+if [ -e "$pkg" ]; then
+    rm -rf "$pkg" || die "cannot replace existing package directory: $pkg"
+fi
+mv "$stage" "$pkg" || die "cannot move staged package to $pkg"
+stage=
+trap - EXIT INT TERM HUP
+
+printf 'Package ready: %s\n' "$pkg"
 
 if [ -n "$remote" ]; then
-    rclone copy --checksum "$pkg" "$remote/$name"
-    rclone check --one-way "$pkg" "$remote/$name"
-    printf '%s\n' "Uploaded: $remote/$name"
+    step "[4/4] Uploading package to $remote/$name"
+    rclone copy --checksum "$pkg" "$remote/$name" || die "rclone copy to $remote/$name failed"
+    rclone check --one-way "$pkg" "$remote/$name" || die "rclone checksum verification for $remote/$name failed"
+    printf 'Uploaded: %s/%s\n' "$remote" "$name"
 fi

@@ -310,15 +310,21 @@ The custom recipes in `meta-custom/` are part of this project. The source archiv
 
 ## Extra ARM64 Packages
 
-The extra RPM feed includes Neovim, `bat`, `fzf`, Node.js with npm, Neofetch, Fastfetch, C.UTF-8 (`momonga-locale`), ONNX, ONNX GraphSurgeon, Polygraphy, TensorRT Python bindings, `tegrastats`, and `jtop` (from `python3-jetson-stats`). Neofetch and Fastfetch include the MomongaOS logo. Custom-layer RPMs depend on `momonga-locale`, so C.UTF-8 is installed with them. The Neovim, `bat`, `fzf`, and Node.js recipes package official upstream Linux ARM64 release binaries, so they do not compile Neovim, Rust, or V8. The Zsh recipe enables dynamic modules for plugins such as Powerlevel10k and fzf-tab. Build the optional RPMs with:
+The extra RPM feed includes Neovim, `bat`, `fzf`, Node.js with npm, Neofetch, Fastfetch, C.UTF-8 (`momonga-locale`), ONNX, ONNX GraphSurgeon, Polygraphy, TensorRT Python bindings, `tegrastats`, and `jtop` (from `python3-jetson-stats`). Neofetch and Fastfetch include the MomongaOS logo. Custom-layer RPMs depend on `momonga-locale`, so C.UTF-8 is installed with them. The Neovim, `bat`, `fzf`, and Node.js recipes package official upstream Linux ARM64 release binaries, so they do not compile Neovim, Rust, or V8. The Zsh recipe enables dynamic modules for plugins such as Powerlevel10k and fzf-tab.
+
+The complete curated recipe list is the `RECIPE_TARGETS` tuple in
+[`curated_packages.py`](./curated_packages.py). It is deliberately separate
+from the decorated version-check functions: all 41 recipes remain build
+targets, while only 17 currently have verified upstream version sources.
+Deriving build targets from those functions would omit unchecked recipes.
+Check upstream versions with:
 
 ```sh
-bitbake bash bat diffutils fzf gdbm glibc-locale nano ncurses neovim nodejs24 \
-  neofetch fastfetch momonga-locale ptest-runner python3 python3-distro \
-  python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
-  python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
-  tegra-tools tensorrt-trtexec-prebuilt zsh
+python3 scripts/momonga_rpm_feed.py check
 ```
+
+See [`AGENTS.md`](./AGENTS.md) for the remote build, local signing, and
+publishing workflow.
 
 The Node.js and Neovim binaries require glibc 2.28 and 2.34 or newer, respectively. Confirm those requirements against the target image before installing. The target's RPM dependency solver may not detect every required glibc symbol version. The `nodejs24` RPM provides both Node.js 24 and npm.
 
