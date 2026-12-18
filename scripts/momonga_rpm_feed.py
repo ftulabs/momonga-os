@@ -401,15 +401,24 @@ def remote_build(
     if not package_recipes:
         raise FeedError("BitBake produced no curated runtime package metadata")
 
-    deploy_dir = repo_root / build_dir / "tmp" / "deploy" / "rpm" / RPM_ARCH
-    if not deploy_dir.is_dir():
-        raise FeedError(f"RPM deploy directory does not exist: {deploy_dir}")
+    deploy_root = repo_root / build_dir / "tmp" / "deploy" / "rpm"
+    deploy_dirs = [
+        deploy_root / arch
+        for arch in (RPM_ARCH, "noarch", "jetson_agx_xavier_devkit")
+        if (deploy_root / arch).is_dir()
+    ]
+    if not deploy_dirs:
+        raise FeedError(f"RPM deploy directory does not exist: {deploy_root / RPM_ARCH}")
 
     records = []
     changed_paths = []
     for package in sorted(package_recipes):
         evr = current_info[package]["evr"]
-        candidates = sorted(deploy_dir.glob(f"{package}-{evr}.*.rpm"))
+        candidates = sorted(
+            path
+            for arch_dir in deploy_dirs
+            for path in arch_dir.glob(f"{package}-{evr}.*.rpm")
+        )
         if len(candidates) != 1:
             raise FeedError(
                 f"Expected one built RPM for {package} {evr}, found {len(candidates)}"
