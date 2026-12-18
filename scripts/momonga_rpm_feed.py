@@ -364,7 +364,13 @@ def _all_package_info(work_dir: Path) -> dict[str, dict[str, str]]:
     return records
 
 
-def remote_build(repo_root: Path, build_dir: str, work_dir: Path) -> dict[str, Any]:
+def remote_build(
+    repo_root: Path,
+    build_dir: str,
+    work_dir: Path,
+    *,
+    all_outputs: bool = False,
+) -> dict[str, Any]:
     repo_root = repo_root.resolve()
     work_dir.mkdir(parents=True, exist_ok=True)
     inventory_path = repo_root / INVENTORY_NAME
@@ -417,7 +423,7 @@ def remote_build(repo_root: Path, build_dir: str, work_dir: Path) -> dict[str, A
                 "filename": filename,
             }
         )
-        if current_packages.get(package) != evr:
+        if all_outputs or current_packages.get(package) != evr:
             changed_paths.append(candidates[0])
 
     archive_path: str | None = None
@@ -438,7 +444,13 @@ def remote_build(repo_root: Path, build_dir: str, work_dir: Path) -> dict[str, A
     }
 
 
-def _local_bitbake_build(repo_root: Path, build_dir: str, work_dir: Path) -> dict[str, Any]:
+def _local_bitbake_build(
+    repo_root: Path,
+    build_dir: str,
+    work_dir: Path,
+    *,
+    all_outputs: bool = False,
+) -> dict[str, Any]:
     script_path = Path(__file__).resolve()
     command = (
         f"cd -- {shlex.quote(str(repo_root))} && "
@@ -447,6 +459,7 @@ def _local_bitbake_build(repo_root: Path, build_dir: str, work_dir: Path) -> dic
         f"--repo-root {shlex.quote(str(repo_root))} "
         f"--build-dir {shlex.quote(build_dir)} "
         f"--work-dir {shlex.quote(str(work_dir))}"
+        + (" --all-outputs" if all_outputs else "")
     )
     process = subprocess.Popen(
         ["bash", "-lc", command],
@@ -477,6 +490,8 @@ def _remote_publish_command(
     work_dir: str,
     publish: bool,
     tag: str | None,
+    *,
+    resign_all: bool = False,
 ) -> dict[str, Any]:
     remote_work = f"/tmp/momonga-rpm-feed-{uuid.uuid4().hex}"
     ssh_base = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", builder]
@@ -506,6 +521,8 @@ def _remote_publish_command(
         ]
         if publish:
             command_parts.append("--publish")
+        if resign_all:
+            command_parts.append("--resign-all")
         if tag:
             command_parts.append(f"--tag {shlex.quote(tag)}")
         remote_command = f"bash -lc {shlex.quote(' '.join(command_parts))}"
@@ -957,19 +974,22 @@ def _publish_release(
     new_rpms: list[str],
     key_path: Path,
     metadata_archive: Path,
+    *,
+    clobber: bool = False,
 ) -> None:
     if new_rpms:
-        run(
-            [
-                "gh",
-                "release",
-                "upload",
-                PACKAGE_ASSET_RELEASE,
-                *[str(stage / name) for name in new_rpms],
-                "--repo",
-                REPOSITORY,
-            ]
-        )
+        upload_command = [
+            "gh",
+            "release",
+            "upload",
+            PACKAGE_ASSET_RELEASE,
+            *[str(stage / name) for name in new_rpms],
+            "--repo",
+            REPOSITORY,
+        ]
+        if clobber:
+            upload_command.append("--clobber")
+        run(upload_command)
     run(["git", "tag", "-a", tag, "-m", tag], cwd=repo_root)
     run(["git", "push", "origin", f"refs/tags/{tag}"], cwd=repo_root)
     run(
@@ -1097,6 +1117,7 @@ def _execute_publish_pipeline(
     publish: bool,
     requested_tag: str | None,
     build_fn: Any,
+    resign_all: bool = False,
 ) -> dict[str, Any]:
     inventory_path = repo_root / INVENTORY_NAME
     current_release, previous = parse_inventory(inventory_path)
@@ -1110,7 +1131,7 @@ def _execute_publish_pipeline(
             raise FeedError(f"Invalid feed release tag: {tag}")
         _ensure_tag_available(tag, repo_root)
 
-    result = build_fn(repo_root, build_dir, work_dir)
+    result = build_fn(repo_root, build_dir, work_dir, all_outputs=resign_all)
     actual_inventory_fingerprint = inventory_fingerprint(current_release, previous)
     if result.get("inventory_fingerprint") != actual_inventory_fingerprint:
         raise FeedError(
@@ -1118,7 +1139,7 @@ def _execute_publish_pipeline(
         )
 
     final_packages = _final_package_set(previous, result)
-    if final_packages == previous:
+    if not resign_all and final_packages == previous:
         return {
             "inventory_fingerprint": actual_inventory_fingerprint,
             "retired_packages": result["retired_packages"],
@@ -1135,7 +1156,7 @@ def _execute_publish_pipeline(
     selected_assets: dict[str, str] = {}
     new_rpms: list[str] = []
     for package, evr in sorted(final_packages.items()):
-        filename = _asset_filename(package, evr, pool_assets)
+        filename = None if resign_all else _asset_filename(package, evr, pool_assets)
         if filename:
             selected_assets[package] = filename
             continue
@@ -1159,10 +1180,14 @@ def _execute_publish_pipeline(
 
     stage = work_dir / "stage"
     stage.mkdir()
-    download_names = sorted(
-        filename
-        for package, filename in selected_assets.items()
-        if filename in pool_assets
+    download_names = (
+        []
+        if resign_all
+        else sorted(
+            filename
+            for package, filename in selected_assets.items()
+            if filename in pool_assets
+        )
     )
     _download_assets(stage, download_names)
     for filename in new_rpms:
@@ -1174,7 +1199,9 @@ def _execute_publish_pipeline(
         extra = sorted(staged_names - expected_names)
         raise FeedError(f"Staged RPM set mismatch; missing={missing}, extra={extra}")
 
-    previous_key_path = _download_key(current_release, work_dir / "previous-key")
+    previous_key_path = (
+        None if resign_all else _download_key(current_release, work_dir / "previous-key")
+    )
     print(f"Current feed release: {current_release}")
     print(f"Curated RPM outputs: {len(final_packages)}")
     print(f"New RPM assets to upload: {len(new_rpms)}")
@@ -1211,6 +1238,7 @@ def _execute_publish_pipeline(
         new_rpms,
         key_path,
         metadata_archive,
+        clobber=resign_all,
     )
     return {
         "inventory_fingerprint": actual_inventory_fingerprint,
@@ -1249,6 +1277,7 @@ def _run_publish(args: argparse.Namespace, *, publish: bool) -> int:
                 str(work_dir),
                 publish,
                 args.tag,
+                resign_all=args.resign_all,
             )
             actual_inventory_fingerprint = inventory_fingerprint(
                 current_release, previous
@@ -1267,6 +1296,7 @@ def _run_publish(args: argparse.Namespace, *, publish: bool) -> int:
                 publish=publish,
                 requested_tag=args.tag,
                 build_fn=_local_bitbake_build,
+                resign_all=args.resign_all,
             )
 
         if not result.get("changed"):
@@ -1297,7 +1327,12 @@ def command_ship(args: argparse.Namespace) -> int:
 
 
 def command_remote_build(args: argparse.Namespace) -> int:
-    result = remote_build(Path(args.repo_root), args.build_dir, Path(args.work_dir))
+    result = remote_build(
+        Path(args.repo_root),
+        args.build_dir,
+        Path(args.work_dir),
+        all_outputs=args.all_outputs,
+    )
     print(RESULT_MARKER + json.dumps(result, separators=(",", ":")))
     return 0
 
@@ -1313,6 +1348,7 @@ def command_remote_publish(args: argparse.Namespace) -> int:
         publish=args.publish,
         requested_tag=args.tag,
         build_fn=remote_build,
+        resign_all=args.resign_all,
     )
     print(RESULT_MARKER + json.dumps(result, separators=(",", ":")))
     return 0
@@ -1345,6 +1381,11 @@ def _add_builder_arguments(subparser: argparse.ArgumentParser) -> None:
     )
     subparser.add_argument(
         "--tag", help="optional unique momonga-rpm-feed-YYYY.MM.DD-N release tag"
+    )
+    subparser.add_argument(
+        "--resign-all",
+        action="store_true",
+        help="re-sign and overwrite all curated RPMs in the asset pool (for key rotation)",
     )
 
 
@@ -1381,6 +1422,7 @@ def main() -> int:
     remote_parser.add_argument("--repo-root", required=True)
     remote_parser.add_argument("--build-dir", required=True)
     remote_parser.add_argument("--work-dir", required=True)
+    remote_parser.add_argument("--all-outputs", action="store_true")
     remote_parser.set_defaults(handler=command_remote_build)
 
     remote_publish_parser = subparsers.add_parser(
@@ -1391,6 +1433,7 @@ def main() -> int:
     remote_publish_parser.add_argument("--tools-build-dir", required=True)
     remote_publish_parser.add_argument("--work-dir", required=True)
     remote_publish_parser.add_argument("--publish", action="store_true")
+    remote_publish_parser.add_argument("--resign-all", action="store_true")
     remote_publish_parser.add_argument("--tag")
     remote_publish_parser.set_defaults(handler=command_remote_publish)
 
