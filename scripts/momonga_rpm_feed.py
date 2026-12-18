@@ -347,6 +347,7 @@ def _package_info(package_file: Path) -> dict[str, dict[str, str]]:
             raise FeedError(f"Unexpected oe-pkgdata-util package-info row: {line}")
         package, _, recipe = fields[:3]
         package_version, package_release = fields[5:7]
+        package_version = package_version.replace("-", "+")
         evr = f"{package_version}-{package_release}" if package_release else package_version
         entry = {"recipe": recipe, "evr": evr}
         if package in records:
