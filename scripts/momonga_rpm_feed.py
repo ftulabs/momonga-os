@@ -397,6 +397,7 @@ def remote_build(
         package: record["recipe"]
         for package, record in current_info.items()
         if record["recipe"] in target_recipes
+        and (record["recipe"] != "glibc-locale" or package == "glibc-binary-localedata-c")
     }
     if not package_recipes:
         raise FeedError("BitBake produced no curated runtime package metadata")
