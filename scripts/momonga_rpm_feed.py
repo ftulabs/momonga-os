@@ -383,12 +383,6 @@ def remote_build(
     target_recipes = set(RECIPE_TARGETS)
 
     old_info = _all_package_info(work_dir)
-    missing_current = current_packages.keys() - old_info.keys()
-    if missing_current:
-        raise FeedError(
-            "The builder pkgdata is missing current feed packages: "
-            + ", ".join(sorted(missing_current))
-        )
     retired = sorted(
         package
         for package, record in old_info.items()
