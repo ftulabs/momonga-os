@@ -1,6 +1,6 @@
 # Momonga RPM feed package inventory
 
-This file records all 418 RPM package outputs in release `momonga-rpm-feed-2026.12.18-1`, including debug, development, locale, and source RPMs. It is not a list of packages installed in the Xavier image.
+This file records all 477 RPM package outputs in release `momonga-rpm-feed-2026.12.18-2`, including debug, development, locale, and source RPMs. It is not a list of packages installed in the Xavier image.
 
 ## Rebuild the feed packages
 
@@ -54,6 +54,12 @@ Recipe targets: `bash`, `bat`, `cloudflared`, `cuda-cupti`, `diffutils`, `distro
 Added: `libaio-src` 0.3.113-r0.0, `momonga-recovery` 1.0-r2.1, `momonga-recovery-dbg` 1.0-r2.1, `momonga-recovery-dev` 1.0-r2.1, `momonga-recovery-doc` 1.0-r2.1, `openssl-ptest` 3.5.9-r0.0, `tegra-nvpmodel-base-dbg` 35.6.4+20260126234748-r1.0, `tegra-nvpmodel-base-dev` 35.6.4+20260126234748-r1.0, `tegra-nvpmodel-dbg` 35.6.4-r0.0, `tegra-nvpmodel-dev` 35.6.4-r0.0, `tegra-nvpower-dbg` 35.6.4+20260126234748-r0.0, `tegra-nvpower-dev` 35.6.4+20260126234748-r0.0.
 Updated: `cloudflared` 2026.12.0-r0.0 -> 2026.12.2-r0.0, `cloudflared-dbg` 2026.12.0-r0.0 -> 2026.12.2-r0.0, `cloudflared-dev` 2026.12.0-r0.0 -> 2026.12.2-r0.0, `cuda-cupti` 11.4.298+1-r0 -> 11.4.298+1-r0.0, `cuda-cupti-dbg` 11.4.298+1-r0 -> 11.4.298+1-r0.0, `cuda-cupti-dev` 11.4.298+1-r0 -> 11.4.298+1-r0.0, `cuda-cupti-stubs` 11.4.298+1-r0 -> 11.4.298+1-r0.0, `diffutils` 3.10-r0 -> 3.10-r0.0, `diffutils-dbg` 3.10-r0 -> 3.10-r0.0, `diffutils-dev` 3.10-r0 -> 3.10-r0.0, `diffutils-doc` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-bg` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ca` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-cs` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-da` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-de` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-el` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-eo` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-es` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-fi` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-fr` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ga` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-gl` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-he` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-hr` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-hu` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-id` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-it` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ja` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ka` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ko` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-lv` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ms` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-nb` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-nl` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-pl` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-pt` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-pt-br` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ro` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-ru` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-sr` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-sv` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-tr` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-uk` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-vi` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-zh-cn` 3.10-r0 -> 3.10-r0.0, `diffutils-locale-zh-tw` 3.10-r0 -> 3.10-r0.0, `diffutils-ptest` 3.10-r0 -> 3.10-r0.0, `diffutils-src` 3.10-r0 -> 3.10-r0.0, `fio` 3.36+git0+b2403d413e-r0 -> 3.36+git0+b2403d413e-r0.0, `fio-dbg` 3.36+git0+b2403d413e-r0 -> 3.36+git0+b2403d413e-r0.0, `fio-dev` 3.36+git0+b2403d413e-r0 -> 3.36+git0+b2403d413e-r0.0, `fio-doc` 3.36+git0+b2403d413e-r0 -> 3.36+git0+b2403d413e-r0.0, `fio-src` 3.36+git0+b2403d413e-r0 -> 3.36+git0+b2403d413e-r0.0, `glibc-binary-localedata-c` 2.39+git-r0 -> 2.39+git-r0.0, `libaio-dbg` 0.3.113-r0 -> 0.3.113-r0.0, `libaio-dev` 0.3.113-r0 -> 0.3.113-r0.0, `libaio-staticdev` 0.3.113-r0 -> 0.3.113-r0.0, `libaio1` 0.3.113-r0 -> 0.3.113-r0.0, `libcrypto3` 3.5.9-r0 -> 3.5.9-r0.0, `libform5` 6.4-r0 -> 6.4-r0.0, `libformw5` 6.4-r0 -> 6.4-r0.0, `libgdbm-bin` 1.23-r0 -> 1.23-r0.0, `libgdbm-compat4` 1.23-r0 -> 1.23-r0.0, `libgdbm-dbg` 1.23-r0 -> 1.23-r0.0, `libgdbm-dev` 1.23-r0 -> 1.23-r0.0, `libgdbm-doc` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-da` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-de` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-eo` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-es` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-fi` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-fr` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-ja` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-pl` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-pt-br` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-ru` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-sr` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-sv` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-uk` 1.23-r0 -> 1.23-r0.0, `libgdbm-locale-vi` 1.23-r0 -> 1.23-r0.0, `libgdbm-ptest` 1.23-r0 -> 1.23-r0.0, `libgdbm-src` 1.23-r0 -> 1.23-r0.0, `libgdbm6` 1.23-r0 -> 1.23-r0.0, `libmenu5` 6.4-r0 -> 6.4-r0.0, `libmenuw5` 6.4-r0 -> 6.4-r0.0, `libncurses5` 6.4-r0 -> 6.4-r0.0, `libncursesw5` 6.4-r0 -> 6.4-r0.0, `libpanel5` 6.4-r0 -> 6.4-r0.0, `libpanelw5` 6.4-r0 -> 6.4-r0.0, `libpython3.12-1.0` 3.12.15-r0 -> 3.12.16-r0.0, `libpython3.12-staticdev` 3.12.15-r0 -> 3.12.16-r0.0, `libssl3` 3.5.9-r0 -> 3.5.9-r0.0, `libtic5` 6.4-r0 -> 6.4-r0.0, `libticw5` 6.4-r0 -> 6.4-r0.0, `libtinfo5` 6.4-r0 -> 6.4-r0.0, `momonga-locale` 1.0-r0 -> 1.0-r0.0, `momonga-locale-dbg` 1.0-r0 -> 1.0-r0.0, `momonga-locale-dev` 1.0-r0 -> 1.0-r0.0, `nano` 7.2-r0 -> 7.2-r0.0, `nano-dbg` 7.2-r0 -> 7.2-r0.0, `nano-dev` 7.2-r0 -> 7.2-r0.0, `nano-doc` 7.2-r0 -> 7.2-r0.0, `nano-locale-bg` 7.2-r0 -> 7.2-r0.0, `nano-locale-ca` 7.2-r0 -> 7.2-r0.0, `nano-locale-cs` 7.2-r0 -> 7.2-r0.0, `nano-locale-da` 7.2-r0 -> 7.2-r0.0, `nano-locale-de` 7.2-r0 -> 7.2-r0.0, `nano-locale-eo` 7.2-r0 -> 7.2-r0.0, `nano-locale-es` 7.2-r0 -> 7.2-r0.0, `nano-locale-eu` 7.2-r0 -> 7.2-r0.0, `nano-locale-fi` 7.2-r0 -> 7.2-r0.0, `nano-locale-fr` 7.2-r0 -> 7.2-r0.0, `nano-locale-ga` 7.2-r0 -> 7.2-r0.0, `nano-locale-gl` 7.2-r0 -> 7.2-r0.0, `nano-locale-hr` 7.2-r0 -> 7.2-r0.0, `nano-locale-hu` 7.2-r0 -> 7.2-r0.0, `nano-locale-id` 7.2-r0 -> 7.2-r0.0, `nano-locale-is` 7.2-r0 -> 7.2-r0.0, `nano-locale-it` 7.2-r0 -> 7.2-r0.0, `nano-locale-ja` 7.2-r0 -> 7.2-r0.0, `nano-locale-ka` 7.2-r0 -> 7.2-r0.0, `nano-locale-ko` 7.2-r0 -> 7.2-r0.0, `nano-locale-ms` 7.2-r0 -> 7.2-r0.0, `nano-locale-nb` 7.2-r0 -> 7.2-r0.0, `nano-locale-nl` 7.2-r0 -> 7.2-r0.0, `nano-locale-pl` 7.2-r0 -> 7.2-r0.0, `nano-locale-pt` 7.2-r0 -> 7.2-r0.0, `nano-locale-pt-br` 7.2-r0 -> 7.2-r0.0, `nano-locale-ro` 7.2-r0 -> 7.2-r0.0, `nano-locale-ru` 7.2-r0 -> 7.2-r0.0, `nano-locale-sk` 7.2-r0 -> 7.2-r0.0, `nano-locale-sl` 7.2-r0 -> 7.2-r0.0, `nano-locale-sq` 7.2-r0 -> 7.2-r0.0, `nano-locale-sr` 7.2-r0 -> 7.2-r0.0, `nano-locale-sv` 7.2-r0 -> 7.2-r0.0, `nano-locale-tr` 7.2-r0 -> 7.2-r0.0, `nano-locale-uk` 7.2-r0 -> 7.2-r0.0, `nano-locale-vi` 7.2-r0 -> 7.2-r0.0, `nano-locale-zh-cn` 7.2-r0 -> 7.2-r0.0, `nano-locale-zh-tw` 7.2-r0 -> 7.2-r0.0, `nano-src` 7.2-r0 -> 7.2-r0.0, `ncurses` 6.4-r0 -> 6.4-r0.0, `ncurses-dbg` 6.4-r0 -> 6.4-r0.0, `ncurses-dev` 6.4-r0 -> 6.4-r0.0, `ncurses-doc` 6.4-r0 -> 6.4-r0.0, `ncurses-src` 6.4-r0 -> 6.4-r0.0, `ncurses-staticdev` 6.4-r0 -> 6.4-r0.0, `ncurses-terminfo` 6.4-r0 -> 6.4-r0.0, `ncurses-terminfo-base` 6.4-r0 -> 6.4-r0.0, `ncurses-tools` 6.4-r0 -> 6.4-r0.0, `neofetch` 7.1.0-r3 -> 7.1.0-r3.0, `neofetch-dbg` 7.1.0-r3 -> 7.1.0-r3.0, `neofetch-dev` 7.1.0-r3 -> 7.1.0-r3.0, `nsight-compute-cli` 2022.3.0.22+1-r0 -> 2022.3.0.22+1-r0.0, `nsight-compute-cli-dbg` 2022.3.0.22+1-r0 -> 2022.3.0.22+1-r0.0, `nsight-compute-cli-dev` 2022.3.0.22+1-r0 -> 2022.3.0.22+1-r0.0, `nsight-systems-cli` 2022.5.2.171+32559007v0-r1 -> 2022.5.2.171+32559007v0-r1.0, `nsight-systems-cli-dbg` 2022.5.2.171+32559007v0-r1 -> 2022.5.2.171+32559007v0-r1.0, `nsight-systems-cli-dev` 2022.5.2.171+32559007v0-r1 -> 2022.5.2.171+32559007v0-r1.0, `nsight-systems-cli-qdstrmimporter` 2022.5.2.171+32559007v0-r1 -> 2022.5.2.171+32559007v0-r1.0, `openssl` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-bin` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-conf` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-dbg` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-dev` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-engines` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-misc` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-ossl-module-legacy` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-src` 3.5.9-r0 -> 3.5.9-r0.0, `openssl-staticdev` 3.5.9-r0 -> 3.5.9-r0.0, `ptest-runner` 2.5.1-r0 -> 2.5.1-r0.0, `ptest-runner-dbg` 2.5.1-r0 -> 2.5.1-r0.0, `ptest-runner-dev` 2.5.1-r0 -> 2.5.1-r0.0, `ptest-runner-src` 2.5.1-r0 -> 2.5.1-r0.0, `python3-2to3` 3.12.15-r0 -> 3.12.16-r0.0, `python3-asyncio` 3.12.15-r0 -> 3.12.16-r0.0, `python3-audio` 3.12.15-r0 -> 3.12.16-r0.0, `python3-cgitb` 3.12.15-r0 -> 3.12.16-r0.0, `python3-codecs` 3.12.15-r0 -> 3.12.16-r0.0, `python3-compile` 3.12.15-r0 -> 3.12.16-r0.0, `python3-compression` 3.12.15-r0 -> 3.12.16-r0.0, `python3-core` 3.12.15-r0 -> 3.12.16-r0.0, `python3-crypt` 3.12.15-r0 -> 3.12.16-r0.0, `python3-ctypes` 3.12.15-r0 -> 3.12.16-r0.0, `python3-curses` 3.12.15-r0 -> 3.12.16-r0.0, `python3-datetime` 3.12.15-r0 -> 3.12.16-r0.0, `python3-db` 3.12.15-r0 -> 3.12.16-r0.0, `python3-dbg` 3.12.15-r0 -> 3.12.16-r0.0, `python3-debugger` 3.12.15-r0 -> 3.12.16-r0.0, `python3-dev` 3.12.15-r0 -> 3.12.16-r0.0, `python3-difflib` 3.12.15-r0 -> 3.12.16-r0.0, `python3-distro` 1.9.0-r0 -> 1.9.0-r0.0, `python3-distro-dbg` 1.9.0-r0 -> 1.9.0-r0.0, `python3-distro-dev` 1.9.0-r0 -> 1.9.0-r0.0, `python3-doc` 3.12.15-r0 -> 3.12.16-r0.0, `python3-doctest` 3.12.15-r0 -> 3.12.16-r0.0, `python3-email` 3.12.15-r0 -> 3.12.16-r0.0, `python3-ensurepip` 3.12.15-r0 -> 3.12.16-r0.0, `python3-fcntl` 3.12.15-r0 -> 3.12.16-r0.0, `python3-gdbm` 3.12.15-r0 -> 3.12.16-r0.0, `python3-html` 3.12.15-r0 -> 3.12.16-r0.0, `python3-idle` 3.12.15-r0 -> 3.12.16-r0.0, `python3-image` 3.12.15-r0 -> 3.12.16-r0.0, `python3-io` 3.12.15-r0 -> 3.12.16-r0.0, `python3-json` 3.12.15-r0 -> 3.12.16-r0.0, `python3-logging` 3.12.15-r0 -> 3.12.16-r0.0, `python3-mailbox` 3.12.15-r0 -> 3.12.16-r0.0, `python3-math` 3.12.15-r0 -> 3.12.16-r0.0, `python3-mime` 3.12.15-r0 -> 3.12.16-r0.0, `python3-misc` 3.12.15-r0 -> 3.12.16-r0.0, `python3-mmap` 3.12.15-r0 -> 3.12.16-r0.0, `python3-modules` 3.12.15-r0 -> 3.12.16-r0.0, `python3-multiprocessing` 3.12.15-r0 -> 3.12.16-r0.0, `python3-netclient` 3.12.15-r0 -> 3.12.16-r0.0, `python3-netserver` 3.12.15-r0 -> 3.12.16-r0.0, `python3-numbers` 3.12.15-r0 -> 3.12.16-r0.0, `python3-numpy` 1.26.4-r0 -> 1.26.4-r0.0, `python3-numpy-dbg` 1.26.4-r0 -> 1.26.4-r0.0, `python3-numpy-dev` 1.26.4-r0 -> 1.26.4-r0.0, `python3-numpy-ptest` 1.26.4-r0 -> 1.26.4-r0.0, `python3-numpy-src` 1.26.4-r0 -> 1.26.4-r0.0, `python3-numpy-staticdev` 1.26.4-r0 -> 1.26.4-r0.0, `python3-onnx` 1.16.2-r0 -> 1.16.2-r0.0, `python3-onnx-dbg` 1.16.2-r0 -> 1.16.2-r0.0, `python3-onnx-dev` 1.16.2-r0 -> 1.16.2-r0.0, `python3-onnx-graphsurgeon` 0.5.8-r0 -> 0.5.8-r0.0, `python3-onnx-graphsurgeon-dbg` 0.5.8-r0 -> 0.5.8-r0.0, `python3-onnx-graphsurgeon-dev` 0.5.8-r0 -> 0.5.8-r0.0, `python3-onnx-src` 1.16.2-r0 -> 1.16.2-r0.0, `python3-pickle` 3.12.15-r0 -> 3.12.16-r0.0, `python3-pkgutil` 3.12.15-r0 -> 3.12.16-r0.0, `python3-plistlib` 3.12.15-r0 -> 3.12.16-r0.0, `python3-polygraphy` 0.43.1-r1 -> 0.43.1-r1.0, `python3-polygraphy-dbg` 0.43.1-r1 -> 0.43.1-r1.0, `python3-polygraphy-dev` 0.43.1-r1 -> 0.43.1-r1.0, `python3-pprint` 3.12.15-r0 -> 3.12.16-r0.0, `python3-profile` 3.12.15-r0 -> 3.12.16-r0.0, `python3-ptest` 3.12.15-r0 -> 3.12.16-r0.0, `python3-pydoc` 3.12.15-r0 -> 3.12.16-r0.0, `python3-resource` 3.12.15-r0 -> 3.12.16-r0.0, `python3-shell` 3.12.15-r0 -> 3.12.16-r0.0, `python3-smbus2` 0.4.3-r0 -> 0.4.3-r0.0, `python3-smbus2-dbg` 0.4.3-r0 -> 0.4.3-r0.0, `python3-smbus2-dev` 0.4.3-r0 -> 0.4.3-r0.0, `python3-sqlite3` 3.12.15-r0 -> 3.12.16-r0.0, `python3-src` 3.12.15-r0 -> 3.12.16-r0.0, `python3-statistics` 3.12.15-r0 -> 3.12.16-r0.0, `python3-stringold` 3.12.15-r0 -> 3.12.16-r0.0, `python3-syslog` 3.12.15-r0 -> 3.12.16-r0.0, `python3-tensorrt` 8.5.2-r0 -> 8.5.2-r0.0, `python3-tensorrt-dbg` 8.5.2-r0 -> 8.5.2-r0.0, `python3-tensorrt-dev` 8.5.2-r0 -> 8.5.2-r0.0, `python3-tensorrt-src` 8.5.2-r0 -> 8.5.2-r0.0, `python3-terminal` 3.12.15-r0 -> 3.12.16-r0.0, `python3-tests` 3.12.15-r0 -> 3.12.16-r0.0, `python3-threading` 3.12.15-r0 -> 3.12.16-r0.0, `python3-tkinter` 3.12.15-r0 -> 3.12.16-r0.0, `python3-tomllib` 3.12.15-r0 -> 3.12.16-r0.0, `python3-turtle` 3.12.15-r0 -> 3.12.16-r0.0, `python3-unittest` 3.12.15-r0 -> 3.12.16-r0.0, `python3-unixadmin` 3.12.15-r0 -> 3.12.16-r0.0, `python3-venv` 3.12.15-r0 -> 3.12.16-r0.0, `python3-xml` 3.12.15-r0 -> 3.12.16-r0.0, `python3-xmlrpc` 3.12.15-r0 -> 3.12.16-r0.0, `python3-zipapp` 3.12.15-r0 -> 3.12.16-r0.0, `python3-zoneinfo` 3.12.15-r0 -> 3.12.16-r0.0, `tegra-nvpmodel` 35.6.4-r0 -> 35.6.4-r0.0, `tegra-nvpmodel-base` 35.6.4+20260126234748-r1 -> 35.6.4+20260126234748-r1.0, `tegra-nvpower` 35.6.4+20260126234748-r0 -> 35.6.4+20260126234748-r0.0, `tegra-tools` 35.6.4+20260126234748-r0 -> 35.6.4+20260126234748-r0.0, `tegra-tools-jetson-clocks` 35.6.4+20260126234748-r0 -> 35.6.4+20260126234748-r0.0, `tegra-tools-tegrastats` 35.6.4+20260126234748-r0 -> 35.6.4+20260126234748-r0.0, `tensorrt-trtexec-prebuilt` 8.5.2+1-r0 -> 8.5.2+1-r0.0, `tensorrt-trtexec-prebuilt-dbg` 8.5.2+1-r0 -> 8.5.2+1-r0.0, `tensorrt-trtexec-prebuilt-dev` 8.5.2+1-r0 -> 8.5.2+1-r0.0, `zsh` 5.8-r0.2 -> 5.8-r0.2.0, `zsh-dbg` 5.8-r0.2 -> 5.8-r0.2.0, `zsh-dev` 5.8-r0.2 -> 5.8-r0.2.0, `zsh-doc` 5.8-r0.2 -> 5.8-r0.2.0, `zsh-src` 5.8-r0.2 -> 5.8-r0.2.0.
 Removed: `cpp-for-nvcc` 10.3.0-r0, `cpp-for-nvcc-symlinks` 10.3.0-r0, `g++-for-nvcc` 10.3.0-r0, `g++-for-nvcc-symlinks` 10.3.0-r0, `gcc-for-nvcc` 10.3.0-r0, `gcc-for-nvcc-symlinks` 10.3.0-r0, `locale-base-c` 2.39+git-r0.
+
+## Packages added, updated, or removed in release momonga-rpm-feed-2026.12.18-2
+
+Recipe targets: `bash`, `bat`, `cloudflared`, `cuda-cupti`, `diffutils`, `distrobox`, `fio`, `fzf`, `gdbm`, `glibc-locale`, `groff`, `libaio`, `libpipeline`, `man-db`, `man-pages`, `nano`, `ncdu`, `ncurses`, `neovim`, `nodejs24`, `neofetch`, `fastfetch`, `momonga-locale`, `momonga-recovery`, `nsight-compute-cli`, `nsight-systems-cli`, `openssl`, `ptest-runner`, `python3`, `python3-distro`, `python3-jetson-stats`, `python3-numpy`, `python3-nvidia-ml-py`, `python3-onnx`, `python3-onnx-graphsurgeon`, `python3-polygraphy`, `python3-smbus2`, `python3-tensorrt`, `sysstat`, `tegra-tools`, `tegra-nvpmodel-base`, `tegra-nvpmodel`, `tegra-nvpower`, `tensorrt-trtexec-prebuilt`, `zsh`.
+
+Added: `groff` 1.23.0-r0.0, `groff-dbg` 1.23.0-r0.0, `groff-dev` 1.23.0-r0.0, `groff-doc` 1.23.0-r0.0, `groff-src` 1.23.0-r0.0, `libpipeline-dbg` 1.5.7-r0.0, `libpipeline-dev` 1.5.7-r0.0, `libpipeline-doc` 1.5.7-r0.0, `libpipeline-src` 1.5.7-r0.0, `libpipeline1` 1.5.7-r0.0, `man-db` 2.12.0-r0.0, `man-db-dbg` 2.12.0-r0.0, `man-db-dev` 2.12.0-r0.0, `man-db-doc` 2.12.0-r0.0, `man-db-locale-af` 2.12.0-r0.0, `man-db-locale-ast` 2.12.0-r0.0, `man-db-locale-be` 2.12.0-r0.0, `man-db-locale-bg` 2.12.0-r0.0, `man-db-locale-ca` 2.12.0-r0.0, `man-db-locale-cs` 2.12.0-r0.0, `man-db-locale-da` 2.12.0-r0.0, `man-db-locale-de` 2.12.0-r0.0, `man-db-locale-el` 2.12.0-r0.0, `man-db-locale-eo` 2.12.0-r0.0, `man-db-locale-es` 2.12.0-r0.0, `man-db-locale-et` 2.12.0-r0.0, `man-db-locale-eu` 2.12.0-r0.0, `man-db-locale-fi` 2.12.0-r0.0, `man-db-locale-fr` 2.12.0-r0.0, `man-db-locale-ga` 2.12.0-r0.0, `man-db-locale-gl` 2.12.0-r0.0, `man-db-locale-hu` 2.12.0-r0.0, `man-db-locale-id` 2.12.0-r0.0, `man-db-locale-it` 2.12.0-r0.0, `man-db-locale-ja` 2.12.0-r0.0, `man-db-locale-ka` 2.12.0-r0.0, `man-db-locale-ko` 2.12.0-r0.0, `man-db-locale-ms` 2.12.0-r0.0, `man-db-locale-nb` 2.12.0-r0.0, `man-db-locale-nl` 2.12.0-r0.0, `man-db-locale-pl` 2.12.0-r0.0, `man-db-locale-pt` 2.12.0-r0.0, `man-db-locale-pt-br` 2.12.0-r0.0, `man-db-locale-ro` 2.12.0-r0.0, `man-db-locale-ru` 2.12.0-r0.0, `man-db-locale-rw` 2.12.0-r0.0, `man-db-locale-sk` 2.12.0-r0.0, `man-db-locale-sl` 2.12.0-r0.0, `man-db-locale-sr` 2.12.0-r0.0, `man-db-locale-sv` 2.12.0-r0.0, `man-db-locale-tr` 2.12.0-r0.0, `man-db-locale-uk` 2.12.0-r0.0, `man-db-locale-vi` 2.12.0-r0.0, `man-db-locale-zh-cn` 2.12.0-r0.0, `man-db-locale-zh-tw` 2.12.0-r0.0, `man-db-src` 2.12.0-r0.0, `man-pages` 6.06-r0.0, `man-pages-dbg` 6.06-r0.0, `man-pages-dev` 6.06-r0.0.
 
 ## RPM package outputs
 
@@ -179,6 +185,11 @@ Package names and exact RPM version-release values, read from each RPM header:
 | fzf-dbg | 0.76.0-r0.0 |
 | fzf-dev | 0.76.0-r0.0 |
 | glibc-binary-localedata-c | 2.39+git-r0.0 |
+| groff | 1.23.0-r0.0 |
+| groff-dbg | 1.23.0-r0.0 |
+| groff-dev | 1.23.0-r0.0 |
+| groff-doc | 1.23.0-r0.0 |
+| groff-src | 1.23.0-r0.0 |
 | libaio-dbg | 0.3.113-r0.0 |
 | libaio-dev | 0.3.113-r0.0 |
 | libaio-src | 0.3.113-r0.0 |
@@ -215,12 +226,66 @@ Package names and exact RPM version-release values, read from each RPM header:
 | libncursesw5 | 6.4-r0.0 |
 | libpanel5 | 6.4-r0.0 |
 | libpanelw5 | 6.4-r0.0 |
+| libpipeline-dbg | 1.5.7-r0.0 |
+| libpipeline-dev | 1.5.7-r0.0 |
+| libpipeline-doc | 1.5.7-r0.0 |
+| libpipeline-src | 1.5.7-r0.0 |
+| libpipeline1 | 1.5.7-r0.0 |
 | libpython3.12-1.0 | 3.12.16-r0.0 |
 | libpython3.12-staticdev | 3.12.16-r0.0 |
 | libssl3 | 3.5.9-r0.0 |
 | libtic5 | 6.4-r0.0 |
 | libticw5 | 6.4-r0.0 |
 | libtinfo5 | 6.4-r0.0 |
+| man-db | 2.12.0-r0.0 |
+| man-db-dbg | 2.12.0-r0.0 |
+| man-db-dev | 2.12.0-r0.0 |
+| man-db-doc | 2.12.0-r0.0 |
+| man-db-locale-af | 2.12.0-r0.0 |
+| man-db-locale-ast | 2.12.0-r0.0 |
+| man-db-locale-be | 2.12.0-r0.0 |
+| man-db-locale-bg | 2.12.0-r0.0 |
+| man-db-locale-ca | 2.12.0-r0.0 |
+| man-db-locale-cs | 2.12.0-r0.0 |
+| man-db-locale-da | 2.12.0-r0.0 |
+| man-db-locale-de | 2.12.0-r0.0 |
+| man-db-locale-el | 2.12.0-r0.0 |
+| man-db-locale-eo | 2.12.0-r0.0 |
+| man-db-locale-es | 2.12.0-r0.0 |
+| man-db-locale-et | 2.12.0-r0.0 |
+| man-db-locale-eu | 2.12.0-r0.0 |
+| man-db-locale-fi | 2.12.0-r0.0 |
+| man-db-locale-fr | 2.12.0-r0.0 |
+| man-db-locale-ga | 2.12.0-r0.0 |
+| man-db-locale-gl | 2.12.0-r0.0 |
+| man-db-locale-hu | 2.12.0-r0.0 |
+| man-db-locale-id | 2.12.0-r0.0 |
+| man-db-locale-it | 2.12.0-r0.0 |
+| man-db-locale-ja | 2.12.0-r0.0 |
+| man-db-locale-ka | 2.12.0-r0.0 |
+| man-db-locale-ko | 2.12.0-r0.0 |
+| man-db-locale-ms | 2.12.0-r0.0 |
+| man-db-locale-nb | 2.12.0-r0.0 |
+| man-db-locale-nl | 2.12.0-r0.0 |
+| man-db-locale-pl | 2.12.0-r0.0 |
+| man-db-locale-pt | 2.12.0-r0.0 |
+| man-db-locale-pt-br | 2.12.0-r0.0 |
+| man-db-locale-ro | 2.12.0-r0.0 |
+| man-db-locale-ru | 2.12.0-r0.0 |
+| man-db-locale-rw | 2.12.0-r0.0 |
+| man-db-locale-sk | 2.12.0-r0.0 |
+| man-db-locale-sl | 2.12.0-r0.0 |
+| man-db-locale-sr | 2.12.0-r0.0 |
+| man-db-locale-sv | 2.12.0-r0.0 |
+| man-db-locale-tr | 2.12.0-r0.0 |
+| man-db-locale-uk | 2.12.0-r0.0 |
+| man-db-locale-vi | 2.12.0-r0.0 |
+| man-db-locale-zh-cn | 2.12.0-r0.0 |
+| man-db-locale-zh-tw | 2.12.0-r0.0 |
+| man-db-src | 2.12.0-r0.0 |
+| man-pages | 6.06-r0.0 |
+| man-pages-dbg | 6.06-r0.0 |
+| man-pages-dev | 6.06-r0.0 |
 | momonga-locale | 1.0-r0.0 |
 | momonga-locale-dbg | 1.0-r0.0 |
 | momonga-locale-dev | 1.0-r0.0 |
