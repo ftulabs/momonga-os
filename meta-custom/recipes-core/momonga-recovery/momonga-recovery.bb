@@ -6,6 +6,7 @@ slot is verified only once the board is reachable (momonga-boot-trial), otherwis
 boot chain falls back to the previous slot."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
+PR = "r2"
 
 SRC_URI = " \
     file://90-momonga-panic.conf \
@@ -15,6 +16,7 @@ SRC_URI = " \
     file://momonga-boot-trial \
     file://momonga-boot-trial.service \
     file://momonga-ota \
+    file://momonga-ota.8 \
 "
 
 S = "${WORKDIR}"
@@ -29,6 +31,7 @@ do_install() {
     install -D -m 0644 ${S}/momonga-boot-trial.service ${D}${systemd_system_unitdir}/momonga-boot-trial.service
     install -D -m 0755 ${S}/momonga-boot-trial ${D}${sbindir}/momonga-boot-trial
     install -D -m 0755 ${S}/momonga-ota ${D}${sbindir}/momonga-ota
+    install -D -m 0644 ${S}/momonga-ota.8 ${D}${mandir}/man8/momonga-ota.8
 }
 
 SYSTEMD_SERVICE:${PN} = "momonga-boot-trial.service"
@@ -38,6 +41,7 @@ FILES:${PN} = " \
     ${sysconfdir}/systemd/system.conf.d/90-momonga-watchdog.conf \
     ${systemd_system_unitdir} \
     ${sbindir} \
+    ${mandir}/man8/momonga-ota.8 \
 "
 RDEPENDS:${PN} = " \
     bash coreutils curl gawk grep sed zstd tegra-redundant-boot-base tailscale \
