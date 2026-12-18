@@ -346,9 +346,12 @@ def _package_info(package_file: Path) -> dict[str, dict[str, str]]:
         package, _, recipe = fields[:3]
         package_version, package_release = fields[5:7]
         evr = f"{package_version}-{package_release}" if package_release else package_version
+        entry = {"recipe": recipe, "evr": evr}
         if package in records:
-            raise FeedError(f"Duplicate pkgdata output for {package}")
-        records[package] = {"recipe": recipe, "evr": evr}
+            if records[package] != entry:
+                raise FeedError(f"Duplicate pkgdata output for {package}")
+            continue
+        records[package] = entry
     return records
 
 
