@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Momonga OS <maintainers@ftulabs.org>
+Date: Thu, 17 Dec 2026 17:00:00 +0700
+Subject: [PATCH] cmake: allow building without std::ranges::to
+
+The momonga-btop fork includes #if defined(__cpp_lib_ranges_to_container)
+fallbacks for GCC 13, so do not fail CMake configuration when
+std::ranges::to is unavailable.
+
+Upstream-Status: Inappropriate [oe-specific]
+---
+ CMakeLists.txt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 1234567..abcdefg 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -124,7 +124,7 @@ if(NOT HAS_CXX_RANGES)
+ endif()
+ check_cxx_symbol_exists("__cpp_lib_ranges_to_container" "version" HAS_CXX_RANGES_TO_CONTAINER)
+ if(NOT HAS_CXX_RANGES_TO_CONTAINER)
+-  message(FATAL_ERROR "The compiler doesn't support std::ranges::to")
++  message(STATUS "The compiler doesn't support std::ranges::to; using fallback")
+ endif()
+ check_cxx_symbol_exists("__cpp_lib_string_contains" "version" HAS_CXX_STRING_CONTAINS)
+ if(NOT HAS_CXX_STRING_CONTAINS)
