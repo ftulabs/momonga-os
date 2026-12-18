@@ -28,7 +28,10 @@ RPM_BASE_URL = (
     f"{PACKAGE_ASSET_RELEASE}/"
 )
 PAGES_BASE_URL = "https://kani.ftds.online/rpm/momonga/aarch64/"
-SIGNING_KEY = "BE274FDAFE86B911E0BAC3DB5B2AA4FE9449ABF1"
+DEFAULT_BUILDER = "triph@minh"
+DEFAULT_REMOTE_ROOT = "/mnt/sghuge/momonga-os/momonga-os"
+DEFAULT_BUILD_DIR = "build"
+SIGNING_KEY = "5289A8009B94F003BB2CFBF479A63C782087BA5A"
 INVENTORY_NAME = "MOMONGA-RPM-FEED-PACKAGES.md"
 RPM_KEY_NAME = "RPM-GPG-KEY-momonga"
 REPDATA_ARCHIVE_NAME = "feed-repodata.tar.gz"
@@ -435,8 +438,45 @@ def remote_build(repo_root: Path, build_dir: str, work_dir: Path) -> dict[str, A
     }
 
 
-def _remote_build_command(
-    builder: str, repo_root: str, build_dir: str, work_dir: str
+def _local_bitbake_build(repo_root: Path, build_dir: str, work_dir: Path) -> dict[str, Any]:
+    script_path = Path(__file__).resolve()
+    command = (
+        f"cd -- {shlex.quote(str(repo_root))} && "
+        f"source ./oe-init-build-env {shlex.quote(build_dir)} >/dev/null && "
+        f"python3 {shlex.quote(str(script_path))} remote-build "
+        f"--repo-root {shlex.quote(str(repo_root))} "
+        f"--build-dir {shlex.quote(build_dir)} "
+        f"--work-dir {shlex.quote(str(work_dir))}"
+    )
+    process = subprocess.Popen(
+        ["bash", "-lc", command],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    result_payload = None
+    assert process.stdout is not None
+    for line in process.stdout:
+        if line.startswith(RESULT_MARKER):
+            result_payload = json.loads(line[len(RESULT_MARKER) :])
+        else:
+            print(line, end="")
+    return_code = process.wait()
+    if return_code:
+        raise FeedError(f"Local build failed with exit status {return_code}")
+    if not isinstance(result_payload, dict):
+        raise FeedError("Local builder did not return package metadata")
+    return result_payload
+
+
+def _remote_publish_command(
+    builder: str,
+    repo_root: str,
+    build_dir: str,
+    tools_build_dir: str,
+    work_dir: str,
+    publish: bool,
+    tag: str | None,
 ) -> dict[str, Any]:
     remote_work = f"/tmp/momonga-rpm-feed-{uuid.uuid4().hex}"
     ssh_base = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", builder]
@@ -455,15 +495,20 @@ def _remote_build_command(
         )
 
         script_path = f"{remote_work}/momonga_rpm_feed.py"
-        command = (
-            f"cd -- {shlex.quote(repo_root)} && "
-            f"source ./oe-init-build-env {shlex.quote(build_dir)} >/dev/null && "
-            f"python3 {shlex.quote(script_path)} remote-build "
-            f"--repo-root {shlex.quote(repo_root)} "
-            f"--build-dir {shlex.quote(build_dir)} "
-            f"--work-dir {shlex.quote(remote_work)}"
-        )
-        remote_command = f"bash -lc {shlex.quote(command)}"
+        command_parts = [
+            f"cd -- {shlex.quote(repo_root)} &&",
+            f"source ./oe-init-build-env {shlex.quote(build_dir)} >/dev/null &&",
+            f"python3 {shlex.quote(script_path)} remote-publish",
+            f"--repo-root {shlex.quote(repo_root)}",
+            f"--build-dir {shlex.quote(build_dir)}",
+            f"--tools-build-dir {shlex.quote(tools_build_dir)}",
+            f"--work-dir {shlex.quote(remote_work)}",
+        ]
+        if publish:
+            command_parts.append("--publish")
+        if tag:
+            command_parts.append(f"--tag {shlex.quote(tag)}")
+        remote_command = f"bash -lc {shlex.quote(' '.join(command_parts))}"
         process = subprocess.Popen(
             [*ssh_base, remote_command],
             stdout=subprocess.PIPE,
@@ -479,15 +524,9 @@ def _remote_build_command(
                 print(line, end="")
         return_code = process.wait()
         if return_code:
-            raise FeedError(f"Remote build failed with exit status {return_code}")
+            raise FeedError(f"Remote {'publish' if publish else 'build'} failed with exit status {return_code}")
         if not isinstance(result_payload, dict):
             raise FeedError("Remote builder did not return package metadata")
-
-        archive_path = result_payload.get("candidate_archive")
-        if archive_path:
-            local_archive = Path(work_dir) / "candidate-rpms.tar.gz"
-            run([*scp_base, f"{builder}:{archive_path}", str(local_archive)])
-            result_payload["candidate_archive"] = str(local_archive)
         return result_payload
     finally:
         if remote_created:
@@ -517,21 +556,39 @@ def _remote_probe(builder: str, repo_root: str) -> tuple[str, str]:
     return lines[0].strip(), "\n".join(lines[1:]).strip()
 
 
-def _local_preflight(repo_root: Path, builder: str, remote_root: str, publish: bool) -> str:
+def _remote_pull(builder: str, repo_root: str, branch: str) -> str:
+    command = (
+        f"cd -- {shlex.quote(repo_root)} && "
+        f"git fetch origin && "
+        f"git checkout {shlex.quote(branch)} && "
+        f"git pull --ff-only origin {shlex.quote(branch)} && "
+        "git rev-parse HEAD"
+    )
+    result = run(
+        [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=10",
+            builder,
+            f"bash -lc {shlex.quote(command)}",
+        ],
+        capture_output=True,
+    )
+    lines = result.stdout.splitlines()
+    if not lines:
+        raise FeedError("Could not read the remote builder's Git HEAD after pull")
+    return lines[-1].strip()
+
+
+def _local_git_preflight(repo_root: Path, publish: bool) -> tuple[str, str]:
     local_head = run(
         ["git", "rev-parse", "HEAD"], cwd=repo_root, capture_output=True
     ).stdout.strip()
-    remote_head, remote_status = _remote_probe(builder, remote_root)
-    if local_head != remote_head:
-        raise FeedError(
-            f"Local and remote source revisions differ ({local_head[:12]} vs "
-            f"{remote_head[:12]}). Update the builder checkout before building."
-        )
-    if remote_status:
-        raise FeedError(
-            "The remote builder worktree is not clean. Preserve or commit its changes "
-            "before building:\n" + remote_status
-        )
+    branch = run(
+        ["git", "branch", "--show-current"], cwd=repo_root, capture_output=True
+    ).stdout.strip()
     if publish:
         local_status = run(
             ["git", "status", "--porcelain", "--untracked-files=all"],
@@ -543,9 +600,6 @@ def _local_preflight(repo_root: Path, builder: str, remote_root: str, publish: b
                 "Publishing requires a clean local worktree so the release uses "
                 "committed source:\n" + local_status
             )
-        branch = run(
-            ["git", "branch", "--show-current"], cwd=repo_root, capture_output=True
-        ).stdout.strip()
         if not branch:
             raise FeedError("Publishing requires a checked-out Git branch")
         remote_branch = run(
@@ -556,6 +610,26 @@ def _local_preflight(repo_root: Path, builder: str, remote_root: str, publish: b
         if not remote_branch or remote_branch[0] != local_head:
             raise FeedError(
                 f"Push {local_head[:12]} to origin/{branch} before publishing"
+            )
+    return local_head, branch
+
+
+def _local_preflight(repo_root: Path, builder: str, remote_root: str, publish: bool) -> str:
+    local_head, branch = _local_git_preflight(repo_root, publish)
+    remote_head, remote_status = _remote_probe(builder, remote_root)
+    if remote_status:
+        raise FeedError(
+            "The remote builder worktree is not clean. Preserve or commit its changes "
+            "before building:\n" + remote_status
+        )
+    if local_head != remote_head:
+        if branch:
+            print(f"Updating {builder} checkout to {branch} ({local_head[:12]})...")
+            remote_head = _remote_pull(builder, remote_root, branch)
+        if local_head != remote_head:
+            raise FeedError(
+                f"Local and remote source revisions differ ({local_head[:12]} vs "
+                f"{remote_head[:12]}). Push your local branch and retry."
             )
     return local_head
 
@@ -698,20 +772,21 @@ def _key_fingerprint(key_path: Path) -> str:
 
 
 def _native_or_system_tool(name: str, tools_build_dir: Path, component: str) -> tuple[str, dict[str, str] | None]:
-    pattern = (
-        f"tmp/work/x86_64-linux/{component}/*/"
-        f"recipe-sysroot-native/usr/bin/{name}"
-    )
-    native_tools = sorted(tools_build_dir.glob(pattern))
-    if native_tools:
-        tool = native_tools[-1]
-        usr_dir = tool.parent.parent
-        env = os.environ.copy()
-        library_paths = [str(usr_dir / "lib"), str(usr_dir / "lib" / "rpm")]
-        if env.get("LD_LIBRARY_PATH"):
-            library_paths.append(env["LD_LIBRARY_PATH"])
-        env["LD_LIBRARY_PATH"] = ":".join(library_paths)
-        return str(tool), env
+    for component_glob in (component, "*"):
+        pattern = (
+            f"tmp/work/x86_64-linux/{component_glob}/*/"
+            f"recipe-sysroot-native/usr/bin/{name}"
+        )
+        native_tools = sorted(tools_build_dir.glob(pattern))
+        if native_tools:
+            tool = native_tools[-1]
+            usr_dir = tool.parent.parent
+            env = os.environ.copy()
+            library_paths = [str(usr_dir / "lib"), str(usr_dir / "lib" / "rpm")]
+            if env.get("LD_LIBRARY_PATH"):
+                library_paths.append(env["LD_LIBRARY_PATH"])
+            env["LD_LIBRARY_PATH"] = ":".join(library_paths)
+            return str(tool), env
     system_tool = shutil.which(name)
     if system_tool:
         return system_tool, None
@@ -728,6 +803,17 @@ def _verify_public_key(key_path: Path) -> None:
         )
 
 
+def _export_public_key(destination: Path) -> Path:
+    destination.mkdir(parents=True, exist_ok=True)
+    key_path = destination / RPM_KEY_NAME
+    result = run(["gpg", "--armor", "--export", SIGNING_KEY], capture_output=True)
+    if not result.stdout.strip():
+        raise FeedError(f"Cannot export public GPG key for {SIGNING_KEY}")
+    key_path.write_text(result.stdout, encoding="utf-8")
+    _verify_public_key(key_path)
+    return key_path
+
+
 def _check_signing_key() -> None:
     result = run(
         ["gpg", "--list-secret-keys", "--with-colons", SIGNING_KEY],
@@ -741,7 +827,12 @@ def _check_signing_key() -> None:
 
 
 def _sign_and_verify(
-    stage: Path, new_rpms: list[str], key_path: Path, tools_build_dir: Path
+    stage: Path,
+    new_rpms: list[str],
+    key_path: Path,
+    tools_build_dir: Path,
+    *,
+    previous_key_path: Path | None = None,
 ) -> None:
     _check_signing_key()
     rpmsign, sign_env = _native_or_system_tool("rpmsign", tools_build_dir, "rpm-native")
@@ -763,6 +854,8 @@ def _sign_and_verify(
     database.mkdir()
     run([rpm, "--dbpath", str(database), "--initdb"], env=rpm_env)
     run([rpm, "--dbpath", str(database), "--import", str(key_path)], env=rpm_env)
+    if previous_key_path and previous_key_path.is_file():
+        run([rpm, "--dbpath", str(database), "--import", str(previous_key_path)], env=rpm_env)
     for rpm_path in sorted(stage.glob("*.rpm")):
         result = run(
             [
@@ -799,6 +892,8 @@ def _create_metadata(stage: Path, tools_build_dir: Path) -> Path:
     run(
         [
             "gpg",
+            "--batch",
+            "--yes",
             "--armor",
             "--detach-sign",
             "--local-user",
@@ -952,9 +1047,24 @@ def _wait_for_pages(tag: str, new_rpms: list[str], work_dir: Path) -> None:
                 PAGES_BASE_URL + filename,
             ]
         )
+    verify_home = work_dir / "gpg-verify"
+    verify_home.mkdir(exist_ok=True)
+    verify_home.chmod(0o700)
     run(
         [
             "gpg",
+            "--homedir",
+            str(verify_home),
+            "--batch",
+            "--import",
+            str(work_dir / RPM_KEY_NAME),
+        ]
+    )
+    run(
+        [
+            "gpg",
+            "--homedir",
+            str(verify_home),
             "--verify",
             str(work_dir / "repomd.xml.asc"),
             str(work_dir / "repomd.xml"),
@@ -978,111 +1088,199 @@ def _wait_for_pages(tag: str, new_rpms: list[str], work_dir: Path) -> None:
         )
 
 
-def command_publish(args: argparse.Namespace) -> int:
-    repo_root = REPO_ROOT
+def _execute_publish_pipeline(
+    repo_root: Path,
+    build_dir: str,
+    tools_build_dir: Path,
+    work_dir: Path,
+    *,
+    publish: bool,
+    requested_tag: str | None,
+    build_fn: Any,
+) -> dict[str, Any]:
     inventory_path = repo_root / INVENTORY_NAME
     current_release, previous = parse_inventory(inventory_path)
-    if not re.fullmatch(r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+", args.builder):
-        raise FeedError(f"Invalid SSH builder destination: {args.builder}")
-    _local_preflight(repo_root, args.builder, args.remote_root, args.publish)
     run(["gh", "auth", "status"])
     _release_assets(PACKAGE_ASSET_RELEASE)
-
-    tools_build_dir = Path(args.tools_build_dir).resolve()
-    with tempfile.TemporaryDirectory(prefix="momonga-rpm-feed-") as temporary:
-        work_dir = Path(temporary)
-        result = _remote_build_command(
-            args.builder,
-            args.remote_root,
-            args.build_dir,
-            str(work_dir),
-        )
-        actual_inventory_fingerprint = inventory_fingerprint(
-            current_release, previous
-        )
-        if result.get("inventory_fingerprint") != actual_inventory_fingerprint:
-            raise FeedError(
-                "The local and remote package inventories differ; update the builder checkout."
-            )
-
-        record_unpublished_build(inventory_path, current_release, previous, result)
-        final_packages = _final_package_set(previous, result)
-        if final_packages == previous:
-            print("No curated RPM output changed; no feed release is needed.")
-            return 0
-
-        candidate_files = _extract_candidates(
-            result.get("candidate_archive"), work_dir
-        )
-        pool_assets = _release_assets(PACKAGE_ASSET_RELEASE)
-        selected_assets: dict[str, str] = {}
-        new_rpms: list[str] = []
-        for package, evr in sorted(final_packages.items()):
-            filename = _asset_filename(package, evr, pool_assets)
-            if filename:
-                selected_assets[package] = filename
-                continue
-            record = next(
-                (
-                    item
-                    for item in result["outputs"]
-                    if item["package"] == package and item["evr"] == evr
-                ),
-                None,
-            )
-            if record is None or record["filename"] not in candidate_files:
-                raise FeedError(
-                    f"No existing asset or transferred RPM for {package} {evr}"
-                )
-            selected_assets[package] = record["filename"]
-            new_rpms.append(record["filename"])
-
-        if len(selected_assets.values()) != len(set(selected_assets.values())):
-            raise FeedError("Multiple package outputs resolve to the same RPM filename")
-
-        stage = work_dir / "stage"
-        stage.mkdir()
-        download_names = sorted(
-            filename
-            for package, filename in selected_assets.items()
-            if filename in pool_assets
-        )
-        _download_assets(stage, download_names)
-        for filename in new_rpms:
-            shutil.copyfile(candidate_files[filename], stage / filename)
-        expected_names = set(selected_assets.values())
-        staged_names = {path.name for path in stage.glob("*.rpm")}
-        if staged_names != expected_names:
-            missing = sorted(expected_names - staged_names)
-            extra = sorted(staged_names - expected_names)
-            raise FeedError(f"Staged RPM set mismatch; missing={missing}, extra={extra}")
-
-        key_path = _download_key(current_release, work_dir / "current-key")
-        _verify_public_key(key_path)
-        print(f"Current feed release: {current_release}")
-        print(f"Curated RPM outputs: {len(final_packages)}")
-        print(f"New RPM assets to upload: {len(new_rpms)}")
-        for name in new_rpms:
-            print(f"  {name}")
-
-        if not args.publish:
-            print("Dry run only. No RPMs were signed or uploaded, and no release was created.")
-            return 0
-
-        tag = args.tag or _next_release_tag(repo_root)
+    tag: str | None = None
+    if publish:
+        _check_signing_key()
+        tag = requested_tag or _next_release_tag(repo_root)
         if not re.fullmatch(r"momonga-rpm-feed-\d{4}\.\d{2}\.\d{2}-\d+", tag):
             raise FeedError(f"Invalid feed release tag: {tag}")
         _ensure_tag_available(tag, repo_root)
-        _sign_and_verify(stage, new_rpms, key_path, tools_build_dir)
-        metadata_archive = _create_metadata(stage, tools_build_dir)
-        _publish_release(
-            repo_root,
-            tag,
-            stage,
-            new_rpms,
-            key_path,
-            metadata_archive,
+
+    result = build_fn(repo_root, build_dir, work_dir)
+    actual_inventory_fingerprint = inventory_fingerprint(current_release, previous)
+    if result.get("inventory_fingerprint") != actual_inventory_fingerprint:
+        raise FeedError(
+            "The local and remote package inventories differ; update the builder checkout."
         )
+
+    final_packages = _final_package_set(previous, result)
+    if final_packages == previous:
+        return {
+            "inventory_fingerprint": actual_inventory_fingerprint,
+            "retired_packages": result["retired_packages"],
+            "outputs": result["outputs"],
+            "changed": False,
+            "final_packages": final_packages,
+            "new_rpms": [],
+            "published": False,
+            "tag": None,
+        }
+
+    candidate_files = _extract_candidates(result.get("candidate_archive"), work_dir)
+    pool_assets = _release_assets(PACKAGE_ASSET_RELEASE)
+    selected_assets: dict[str, str] = {}
+    new_rpms: list[str] = []
+    for package, evr in sorted(final_packages.items()):
+        filename = _asset_filename(package, evr, pool_assets)
+        if filename:
+            selected_assets[package] = filename
+            continue
+        record = next(
+            (
+                item
+                for item in result["outputs"]
+                if item["package"] == package and item["evr"] == evr
+            ),
+            None,
+        )
+        if record is None or record["filename"] not in candidate_files:
+            raise FeedError(
+                f"No existing asset or transferred RPM for {package} {evr}"
+            )
+        selected_assets[package] = record["filename"]
+        new_rpms.append(record["filename"])
+
+    if len(selected_assets.values()) != len(set(selected_assets.values())):
+        raise FeedError("Multiple package outputs resolve to the same RPM filename")
+
+    stage = work_dir / "stage"
+    stage.mkdir()
+    download_names = sorted(
+        filename
+        for package, filename in selected_assets.items()
+        if filename in pool_assets
+    )
+    _download_assets(stage, download_names)
+    for filename in new_rpms:
+        shutil.copyfile(candidate_files[filename], stage / filename)
+    expected_names = set(selected_assets.values())
+    staged_names = {path.name for path in stage.glob("*.rpm")}
+    if staged_names != expected_names:
+        missing = sorted(expected_names - staged_names)
+        extra = sorted(staged_names - expected_names)
+        raise FeedError(f"Staged RPM set mismatch; missing={missing}, extra={extra}")
+
+    previous_key_path = _download_key(current_release, work_dir / "previous-key")
+    print(f"Current feed release: {current_release}")
+    print(f"Curated RPM outputs: {len(final_packages)}")
+    print(f"New RPM assets to upload: {len(new_rpms)}")
+    for name in new_rpms:
+        print(f"  {name}")
+
+    if not publish:
+        print("Dry run only. No RPMs were signed or uploaded, and no release was created.")
+        return {
+            "inventory_fingerprint": actual_inventory_fingerprint,
+            "retired_packages": result["retired_packages"],
+            "outputs": result["outputs"],
+            "changed": True,
+            "final_packages": final_packages,
+            "new_rpms": new_rpms,
+            "published": False,
+            "tag": None,
+        }
+
+    assert tag is not None
+    key_path = _export_public_key(work_dir / "signing-key")
+    _sign_and_verify(
+        stage,
+        new_rpms,
+        key_path,
+        tools_build_dir,
+        previous_key_path=previous_key_path,
+    )
+    metadata_archive = _create_metadata(stage, tools_build_dir)
+    _publish_release(
+        repo_root,
+        tag,
+        stage,
+        new_rpms,
+        key_path,
+        metadata_archive,
+    )
+    return {
+        "inventory_fingerprint": actual_inventory_fingerprint,
+        "retired_packages": result["retired_packages"],
+        "outputs": result["outputs"],
+        "changed": True,
+        "final_packages": final_packages,
+        "new_rpms": new_rpms,
+        "published": True,
+        "tag": tag,
+    }
+
+
+def _run_publish(args: argparse.Namespace, *, publish: bool) -> int:
+    repo_root = REPO_ROOT
+    inventory_path = repo_root / INVENTORY_NAME
+    current_release, previous = parse_inventory(inventory_path)
+    tools_build_dir_arg = args.tools_build_dir or args.build_dir
+    use_remote = not args.local
+
+    if use_remote:
+        if not re.fullmatch(r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+", args.builder):
+            raise FeedError(f"Invalid SSH builder destination: {args.builder}")
+        _local_preflight(repo_root, args.builder, args.remote_root, publish)
+    else:
+        _local_git_preflight(repo_root, publish)
+
+    with tempfile.TemporaryDirectory(prefix="momonga-rpm-feed-") as temporary:
+        work_dir = Path(temporary)
+        if use_remote:
+            result = _remote_publish_command(
+                args.builder,
+                args.remote_root,
+                args.build_dir,
+                tools_build_dir_arg,
+                str(work_dir),
+                publish,
+                args.tag,
+            )
+            actual_inventory_fingerprint = inventory_fingerprint(
+                current_release, previous
+            )
+            if result.get("inventory_fingerprint") != actual_inventory_fingerprint:
+                raise FeedError(
+                    "The local and remote package inventories differ; update the builder checkout."
+                )
+        else:
+            tools_build_dir = (repo_root / tools_build_dir_arg).resolve()
+            result = _execute_publish_pipeline(
+                repo_root,
+                args.build_dir,
+                tools_build_dir,
+                work_dir,
+                publish=publish,
+                requested_tag=args.tag,
+                build_fn=_local_bitbake_build,
+            )
+
+        if not result.get("changed"):
+            record_unpublished_build(inventory_path, current_release, previous, result)
+            print("No curated RPM output changed; no feed release is needed.")
+            return 0
+
+        if not publish:
+            record_unpublished_build(inventory_path, current_release, previous, result)
+            return 0
+
+        tag = result["tag"]
+        final_packages = result["final_packages"]
+        new_rpms = result["new_rpms"]
         update_inventory(inventory_path, tag, previous, final_packages)
         print(f"Published {tag}; updated {INVENTORY_NAME}.")
         _wait_for_pages(tag, new_rpms, work_dir)
@@ -1090,10 +1288,64 @@ def command_publish(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_publish(args: argparse.Namespace) -> int:
+    return _run_publish(args, publish=args.publish)
+
+
+def command_ship(args: argparse.Namespace) -> int:
+    return _run_publish(args, publish=True)
+
+
 def command_remote_build(args: argparse.Namespace) -> int:
     result = remote_build(Path(args.repo_root), args.build_dir, Path(args.work_dir))
     print(RESULT_MARKER + json.dumps(result, separators=(",", ":")))
     return 0
+
+
+def command_remote_publish(args: argparse.Namespace) -> int:
+    repo_root = Path(args.repo_root).resolve()
+    tools_build_dir = (repo_root / args.tools_build_dir).resolve()
+    result = _execute_publish_pipeline(
+        repo_root,
+        args.build_dir,
+        tools_build_dir,
+        Path(args.work_dir),
+        publish=args.publish,
+        requested_tag=args.tag,
+        build_fn=remote_build,
+    )
+    print(RESULT_MARKER + json.dumps(result, separators=(",", ":")))
+    return 0
+
+
+def _add_builder_arguments(subparser: argparse.ArgumentParser) -> None:
+    subparser.add_argument(
+        "--local",
+        action="store_true",
+        help="run directly on this host instead of SSHing to the builder",
+    )
+    subparser.add_argument(
+        "--builder",
+        default=DEFAULT_BUILDER,
+        help=f"SSH destination of the builder/signing host (default: {DEFAULT_BUILDER})",
+    )
+    subparser.add_argument(
+        "--remote-root",
+        default=DEFAULT_REMOTE_ROOT,
+        help=f"repository root on the SSH builder (default: {DEFAULT_REMOTE_ROOT})",
+    )
+    subparser.add_argument(
+        "--build-dir",
+        default=DEFAULT_BUILD_DIR,
+        help=f"BitBake build directory on the builder (default: {DEFAULT_BUILD_DIR})",
+    )
+    subparser.add_argument(
+        "--tools-build-dir",
+        help="BitBake build directory containing native signing/repository tools (defaults to --build-dir)",
+    )
+    subparser.add_argument(
+        "--tag", help="optional unique momonga-rpm-feed-YYYY.MM.DD-N release tag"
+    )
 
 
 def main() -> int:
@@ -1105,28 +1357,21 @@ def main() -> int:
     )
     check_parser.set_defaults(handler=command_check)
 
+    ship_parser = subparsers.add_parser(
+        "ship",
+        help=f"SSH to {DEFAULT_BUILDER}, pull git, build packages, and publish",
+    )
+    _add_builder_arguments(ship_parser)
+    ship_parser.set_defaults(handler=command_ship)
+
     publish_parser = subparsers.add_parser(
-        "publish", help="build remotely and sign/publish locally"
+        "publish", help="build, sign, and publish on the builder (dry-run unless --publish)"
     )
-    publish_parser.add_argument("--builder", required=True, help="SSH destination, e.g. triph@minh")
-    publish_parser.add_argument(
-        "--remote-root", required=True, help="repository root on the build server"
-    )
-    publish_parser.add_argument(
-        "--build-dir", default="build", help="BitBake build directory on the builder"
-    )
-    publish_parser.add_argument(
-        "--tools-build-dir",
-        default="build-packages",
-        help="local BitBake build directory containing native signing/repository tools",
-    )
+    _add_builder_arguments(publish_parser)
     publish_parser.add_argument(
         "--publish",
         action="store_true",
         help="sign and publish; without this flag, build and report only",
-    )
-    publish_parser.add_argument(
-        "--tag", help="optional unique momonga-rpm-feed-YYYY.MM.DD-N release tag"
     )
     publish_parser.set_defaults(handler=command_publish)
 
@@ -1137,6 +1382,17 @@ def main() -> int:
     remote_parser.add_argument("--build-dir", required=True)
     remote_parser.add_argument("--work-dir", required=True)
     remote_parser.set_defaults(handler=command_remote_build)
+
+    remote_publish_parser = subparsers.add_parser(
+        "remote-publish", help="internal helper run on the SSH builder"
+    )
+    remote_publish_parser.add_argument("--repo-root", required=True)
+    remote_publish_parser.add_argument("--build-dir", required=True)
+    remote_publish_parser.add_argument("--tools-build-dir", required=True)
+    remote_publish_parser.add_argument("--work-dir", required=True)
+    remote_publish_parser.add_argument("--publish", action="store_true")
+    remote_publish_parser.add_argument("--tag")
+    remote_publish_parser.set_defaults(handler=command_remote_publish)
 
     args = parser.parse_args()
     try:

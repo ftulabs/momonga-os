@@ -91,12 +91,12 @@ The last inspection found 11 commits unique to each side, including core securit
 
 ## Sign RPMs and repository metadata
 
-The signing key fingerprint is `BE27 4FDA FE86 B911 E0BA C3DB 5B2A A4FE 9449 ABF1`. Sign new or changed RPMs before building repository metadata. The passphrase is entered through GPG's pinentry; never put it in a command or file.
+The signing key fingerprint is `5289 A800 9B94 F003 BB2C FBF4 79A6 3C78 2087 BA5A`. Sign new or changed RPMs before building repository metadata. The passphrase is entered through GPG's pinentry; never put it in a command or file.
 
 BitBake's native `rpmsign` can be found and run as follows. Set `RPM_FILES` to the unsigned or changed RPMs in the staged feed. Verify signatures against every staged RPM before publishing:
 
 ```sh
-KEY=BE274FDAFE86B911E0BAC3DB5B2AA4FE9449ABF1
+KEY=5289A8009B94F003BB2CFBF479A63C782087BA5A
 RPM_SIGN=$(find build-packages/tmp/work/x86_64-linux/rpm-native \
   -type f -path '*/recipe-sysroot-native/usr/bin/rpmsign' -print -quit)
 RPM_USR=${RPM_SIGN%/bin/rpmsign}
