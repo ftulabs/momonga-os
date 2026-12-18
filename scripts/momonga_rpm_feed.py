@@ -340,6 +340,8 @@ def _package_info(package_file: Path) -> dict[str, dict[str, str]]:
     lines = _run_pkgdata(["package-info", "-e", "PKGV", "-e", "PKGR", "-f", str(package_file)])
     records: dict[str, dict[str, str]] = {}
     for line in lines:
+        if " is in the RPROVIDES of " in line and line.endswith(":"):
+            continue
         fields = shlex.split(line)
         if len(fields) < 7:
             raise FeedError(f"Unexpected oe-pkgdata-util package-info row: {line}")
