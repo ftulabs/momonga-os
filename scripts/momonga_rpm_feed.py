@@ -798,17 +798,23 @@ def _key_fingerprint(key_path: Path) -> str:
 
 
 def _native_or_system_tool(name: str, tools_build_dir: Path, component: str) -> tuple[str, dict[str, str] | None]:
-    for component_glob in (component, "*"):
-        pattern = (
-            f"tmp/work/x86_64-linux/{component_glob}/*/"
-            f"recipe-sysroot-native/usr/bin/{name}"
-        )
+    patterns = [
+        f"tmp/work/x86_64-linux/{component}/*/recipe-sysroot-native/usr/bin/{name}",
+        f"tmp/work/x86_64-linux/*/recipe-sysroot-native/usr/bin/{name}",
+        f"tmp/work/x86_64-linux/{component}/*/sysroot-destdir/**/usr/bin/{name}",
+        f"tmp/work/x86_64-linux/{component}/*/image/**/usr/bin/{name}",
+    ]
+    for pattern in patterns:
         native_tools = sorted(tools_build_dir.glob(pattern))
         if native_tools:
             tool = native_tools[-1]
             usr_dir = tool.parent.parent
             env = os.environ.copy()
             library_paths = [str(usr_dir / "lib"), str(usr_dir / "lib" / "rpm")]
+            for extra_sysroot in sorted(
+                tools_build_dir.glob(f"tmp/work/x86_64-linux/{component}/*/recipe-sysroot-native/usr")
+            ):
+                library_paths.extend([str(extra_sysroot / "lib"), str(extra_sysroot / "lib" / "rpm")])
             if env.get("LD_LIBRARY_PATH"):
                 library_paths.append(env["LD_LIBRARY_PATH"])
             env["LD_LIBRARY_PATH"] = ":".join(library_paths)
