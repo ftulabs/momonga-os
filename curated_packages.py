@@ -1,0 +1,251 @@
+"""Curated Momonga RPM recipe targets and upstream version checks."""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from typing import Callable
+from urllib.request import Request, urlopen
+
+
+RECIPE_TARGETS = (
+    "bash",
+    "bat",
+    "cloudflared",
+    "cuda-cupti",
+    "diffutils",
+    "distrobox",
+    "fio",
+    "fzf",
+    "gdbm",
+    "glibc-locale",
+    "libaio",
+    "nano",
+    "ncdu",
+    "ncurses",
+    "neovim",
+    "nodejs24",
+    "neofetch",
+    "fastfetch",
+    "momonga-locale",
+    "nsight-compute-cli",
+    "nsight-systems-cli",
+    "openssl",
+    "ptest-runner",
+    "python3",
+    "python3-distro",
+    "python3-jetson-stats",
+    "python3-numpy",
+    "python3-nvidia-ml-py",
+    "python3-onnx",
+    "python3-onnx-graphsurgeon",
+    "python3-polygraphy",
+    "python3-smbus2",
+    "python3-tensorrt",
+    "sysstat",
+    "tegra-tools",
+    "tegra-nvpmodel-base",
+    "tegra-nvpmodel",
+    "tegra-nvpower",
+    "tensorrt-trtexec-prebuilt",
+    "zsh",
+)
+
+
+@dataclass(frozen=True)
+class VersionCheck:
+    recipe: str
+    current_version: str
+    source: str
+    fetch_latest: Callable[[], str]
+
+
+VERSION_CHECKS: dict[str, VersionCheck] = {}
+
+
+def version_check(
+    *, recipe: str, current_version: str, source: str
+) -> Callable[[Callable[[], str]], Callable[[], str]]:
+    """Register a decorated function that returns the upstream version."""
+
+    def decorate(fetch_latest: Callable[[], str]) -> Callable[[], str]:
+        if recipe not in RECIPE_TARGETS:
+            raise ValueError(f"{recipe} is not a curated recipe target")
+        if recipe in VERSION_CHECKS:
+            raise ValueError(f"a version check is already registered for {recipe}")
+        VERSION_CHECKS[recipe] = VersionCheck(
+            recipe=recipe,
+            current_version=current_version,
+            source=source,
+            fetch_latest=fetch_latest,
+        )
+        return fetch_latest
+
+    return decorate
+
+
+def _read_json(url: str) -> object:
+    request = Request(
+        url,
+        headers={
+            "Accept": "application/vnd.github+json",
+            "User-Agent": "momonga-rpm-feed-version-check",
+        },
+    )
+    with urlopen(request, timeout=20) as response:
+        return json.load(response)
+
+
+def _github_release(repo: str) -> str:
+    payload = _read_json(f"https://api.github.com/repos/{repo}/releases/latest")
+    if not isinstance(payload, dict) or not isinstance(payload.get("tag_name"), str):
+        raise ValueError(f"GitHub returned no release tag for {repo}")
+    return re.sub(r"^v(?=\d)", "", payload["tag_name"])
+
+
+def _pypi_release(project: str) -> str:
+    payload = _read_json(f"https://pypi.org/pypi/{project}/json")
+    if not isinstance(payload, dict):
+        raise ValueError(f"PyPI returned invalid release data for {project}")
+    info = payload.get("info")
+    if not isinstance(info, dict) or not isinstance(info.get("version"), str):
+        raise ValueError(f"PyPI returned no current version for {project}")
+    return info["version"]
+
+
+def _ncdu_lts_release() -> str:
+    request = Request(
+        "https://dev.yorhel.nl/ncdu",
+        headers={"User-Agent": "momonga-rpm-feed-version-check"},
+    )
+    with urlopen(request, timeout=20) as response:
+        page = response.read().decode("utf-8")
+    match = re.search(
+        r"<dt>\s*C version \(LTS\)\s*</dt>\s*<dd>\s*([0-9]+(?:\.[0-9]+)+)\s*\(",
+        page,
+        re.IGNORECASE,
+    )
+    if not match:
+        raise ValueError("The ncdu project page did not expose its C LTS version")
+    return match.group(1)
+
+
+@version_check(recipe="bat", current_version="0.27.0", source="GitHub release")
+def check_bat() -> str:
+    return _github_release("sharkdp/bat")
+
+
+@version_check(
+    recipe="cloudflared", current_version="2026.12.0", source="GitHub release"
+)
+def check_cloudflared() -> str:
+    return _github_release("cloudflare/cloudflared")
+
+
+@version_check(
+    recipe="distrobox", current_version="1.8.2.6", source="GitHub release"
+)
+def check_distrobox() -> str:
+    return _github_release("89luca89/distrobox")
+
+
+@version_check(
+    recipe="fastfetch", current_version="2.72.0", source="GitHub release"
+)
+def check_fastfetch() -> str:
+    return _github_release("fastfetch-cli/fastfetch")
+
+
+@version_check(recipe="fzf", current_version="0.76.0", source="GitHub release")
+def check_fzf() -> str:
+    return _github_release("junegunn/fzf")
+
+
+@version_check(recipe="ncdu", current_version="1.22", source="ncdu C LTS")
+def check_ncdu() -> str:
+    return _ncdu_lts_release()
+
+
+@version_check(recipe="neofetch", current_version="7.1.0", source="GitHub release")
+def check_neofetch() -> str:
+    return _github_release("dylanaraps/neofetch")
+
+
+@version_check(recipe="neovim", current_version="0.13.0", source="GitHub release")
+def check_neovim() -> str:
+    return _github_release("neovim/neovim")
+
+
+@version_check(
+    recipe="nodejs24", current_version="24.24.0", source="Node.js 24.x releases"
+)
+def check_nodejs24() -> str:
+    payload = _read_json("https://nodejs.org/dist/index.json")
+    if not isinstance(payload, list):
+        raise ValueError("Node.js returned invalid release data")
+    versions = [
+        item["version"][1:]
+        for item in payload
+        if isinstance(item, dict)
+        and isinstance(item.get("version"), str)
+        and re.fullmatch(r"v24\.\d+\.\d+", item["version"])
+    ]
+    if not versions:
+        raise ValueError("Node.js returned no stable 24.x releases")
+    return max(versions, key=lambda version: tuple(map(int, version.split("."))))
+
+
+@version_check(
+    recipe="python3-jetson-stats", current_version="7.3.0", source="PyPI"
+)
+def check_jetson_stats() -> str:
+    return _pypi_release("jetson-stats")
+
+
+@version_check(
+    recipe="python3-nvidia-ml-py",
+    current_version="13.620.70",
+    source="PyPI",
+)
+def check_nvidia_ml_py() -> str:
+    return _pypi_release("nvidia-ml-py")
+
+
+@version_check(recipe="python3-distro", current_version="1.9.0", source="PyPI")
+def check_distro() -> str:
+    return _pypi_release("distro")
+
+
+@version_check(recipe="python3-smbus2", current_version="0.4.3", source="PyPI")
+def check_smbus2() -> str:
+    return _pypi_release("smbus2")
+
+
+@version_check(
+    recipe="python3-numpy", current_version="1.26.4", source="PyPI"
+)
+def check_numpy() -> str:
+    return _pypi_release("numpy")
+
+
+@version_check(recipe="python3-onnx", current_version="1.16.2", source="PyPI")
+def check_onnx() -> str:
+    return _pypi_release("onnx")
+
+
+@version_check(
+    recipe="python3-onnx-graphsurgeon",
+    current_version="0.5.8",
+    source="PyPI",
+)
+def check_onnx_graphsurgeon() -> str:
+    return _pypi_release("onnx-graphsurgeon")
+
+
+@version_check(
+    recipe="python3-polygraphy", current_version="0.43.1", source="PyPI"
+)
+def check_polygraphy() -> str:
+    return _pypi_release("polygraphy")
+

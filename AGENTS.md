@@ -17,14 +17,65 @@ Run from the Poky checkout:
 
 ```sh
 source ./oe-init-build-env build-packages
-bitbake bash bat cloudflared cuda-cupti diffutils fio fzf gdbm glibc-locale libaio nano ncurses neovim nodejs24 \
+bitbake bash bat cloudflared cuda-cupti diffutils distrobox fio fzf gdbm glibc-locale libaio nano ncdu ncurses neovim nodejs24 \
   neofetch fastfetch momonga-locale nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
   python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
   python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
-  sysstat tegra-tools tensorrt-trtexec-prebuilt zsh
+  sysstat tegra-tools tegra-nvpmodel-base tegra-nvpmodel tegra-nvpower \
+  tensorrt-trtexec-prebuilt zsh
 ```
 
 For a single package, run `bitbake <recipe>` with its recipe name, for example `bitbake fzf`. BitBake builds that recipe and its task/build dependencies. It does not build a flash image. `bitbake package-index` indexes every RPM in the deploy directory; it does not build recipes. The deploy directory contains many build dependencies that are not part of the public feed, so do not publish its RPM wildcard.
+Keep this manual command in sync with the recipe target list in
+[`curated_packages.py`](./curated_packages.py).
+
+### Automated check, remote build, and publish
+
+The curated recipe targets and decorated upstream version checks live in
+[`curated_packages.py`](./curated_packages.py). The version checker reports
+available upstream versions for sources with reliable release endpoints; its
+first line reports checker coverage. Keep each checker's `current_version` in
+sync with its recipe PV. It does not edit recipes or checksums:
+
+The recipe tuple and decorated checks intentionally serve different purposes:
+`RECIPE_TARGETS` contains all 40 feed build targets, while only 17 currently
+have a verified upstream version checker. Do not derive build targets from the
+decorated functions; doing so would silently omit recipes without a reliable
+version endpoint. Add a checker only after verifying that its upstream source
+and version track match the recipe.
+
+```sh
+python3 scripts/momonga_rpm_feed.py check
+```
+
+The automated publisher builds on the SSH builder, then transfers only changed
+curated RPM outputs to the local machine for signing. The private key remains
+local, and GitHub CLI authentication is used only locally:
+
+```sh
+python3 scripts/momonga_rpm_feed.py publish \
+  --builder triph@minh \
+  --remote-root /mnt/sghuge/momonga-os/momonga-os \
+  --build-dir build
+```
+
+This command builds and prepares a dry-run by default. Review its output, then
+repeat it with `--publish` to sign new RPMs, upload only filenames missing from
+the append-only asset pool, create a unique feed release, wait for the Pages
+workflow, and verify the live metadata signature. Existing RPM filenames are
+never overwritten; a changed package must have a new EVR. The script updates
+[`MOMONGA-RPM-FEED-PACKAGES.md`](./MOMONGA-RPM-FEED-PACKAGES.md) after a
+dry-run with any unpublished EVRs clearly marked, and replaces that section
+with the published inventory after a successful release. A dry-run's generated
+inventory section can be followed directly by `--publish`; commit the final
+inventory update before the next publish.
+
+Publishing requires matching, clean local and remote checkouts; the local
+commit must already be pushed to `origin`. The remote build directory must be
+initialized for Momonga. The local host needs `gh`, SSH/SCP, GPG with the
+signing secret key, and `rpmsign`, `rpm`, and `createrepo_c` (system tools or
+BitBake native tools). GPG pinentry prompts for the passphrase; it is never
+stored or passed by the script.
 
 Before updating an upstream package version, update the recipe filename/PV and verify source checksums. If package contents change without a version change, increment the package release (`PR`) so DNF sees a newer EVR. RPMs such as `-dbg`, `-dev`, `-doc`, `-src`, and `-ptest` are optional for normal target use; `nodejs24-dev` is useful when native npm add-ons must be built on Xavier. The fzf shell bindings/completions would need to be added separately if wanted.
 
@@ -128,4 +179,10 @@ sudo dnf install fzf bat nodejs24 zsh
 
 Neovim's prebuilt binary requires glibc 2.34 or newer; check Xavier's glibc before installing it. Node.js 24 requires glibc 2.28 or newer. Do not assume the target RPM solver checks every required symbol version.
 
-The latest successful legacy feed release is `momonga-rpm-feed-2026.10.09-5`; its 315 RPMs must be uploaded to `momonga-rpm-packages` before publishing the first metadata-only feed release. It includes both `locale-base-c` and `glibc-binary-localedata-c` so existing systems can install C.UTF-8. The Pages workflow requires the metadata asset to be named exactly `feed-repodata.tar.gz`. Verify live RPM and metadata URLs after each release. The current Pages custom domain is `kani.ftds.online`; check its DNS/Pages configuration if the feed URL changes.
+The first metadata-only feed release, `momonga-rpm-feed-2026.12.17-1`, was
+published after its 413 curated RPM assets were verified in
+`momonga-rpm-packages`. The feed inventory records the current release and
+package EVRs. The Pages workflow requires the metadata asset to be named
+exactly `feed-repodata.tar.gz`. Verify live RPM and metadata URLs after each
+release. The current Pages custom domain is `kani.ftds.online`; check its
+DNS/Pages configuration if the feed URL changes.

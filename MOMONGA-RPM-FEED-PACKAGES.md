@@ -4,19 +4,32 @@ This file records all 413 RPM package outputs in release `momonga-rpm-feed-2026.
 
 ## Rebuild the feed packages
 
-From the Poky checkout, initialize the package build directory and build these recipes:
+The authoritative recipe target list and decorated upstream version checks are
+in [`curated_packages.py`](./curated_packages.py). Check upstream versions with
+the script; it reports differences without changing recipes or checksums:
 
 ```sh
-source ./oe-init-build-env build-packages
-bitbake bash bat cloudflared cuda-cupti diffutils distrobox fio fzf gdbm glibc-locale libaio nano ncdu ncurses neovim nodejs24 \
-  neofetch fastfetch momonga-locale nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
-  python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
-  python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
-  sysstat tegra-tools tegra-nvpmodel-base tegra-nvpmodel tegra-nvpower \
-  tensorrt-trtexec-prebuilt zsh
+python3 scripts/momonga_rpm_feed.py check
 ```
 
-BitBake also builds each recipe's dependencies. Follow `AGENTS.md` to assemble the curated full feed, sign RPMs, generate and sign metadata, upload only new RPM assets to the append-only package release, and publish a metadata-only feed release. Do not use `bitbake package-index` on the full deploy directory as the public feed contains only the packages listed in this index.
+To build on the configured SSH builder and prepare a local dry-run:
+
+```sh
+python3 scripts/momonga_rpm_feed.py publish \
+  --builder triph@minh \
+  --remote-root /mnt/sghuge/momonga-os/momonga-os \
+  --build-dir build
+```
+
+Repeat with `--publish` only after reviewing the plan. The publisher stages the
+complete curated feed, signs changed RPMs locally, creates signed repository
+metadata, uploads only new RPM filenames, and updates this inventory after
+release. A dry run records any unpublished EVRs separately from the published
+package table; rerun with `--publish` to complete that same update. Recipe
+changes and the release source must already be committed and pushed. See
+[`AGENTS.md`](./AGENTS.md) for signing, build-host, and manual fallback details.
+Do not run `bitbake package-index` on the full deploy directory as the public
+feed contains only curated outputs.
 
 ## Packages added or updated in release 2026.10.09-5
 
