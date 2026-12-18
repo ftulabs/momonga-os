@@ -1147,7 +1147,11 @@ def _execute_publish_pipeline(
             "The local and remote package inventories differ; update the builder checkout."
         )
 
-    final_packages = _final_package_set(previous, result)
+    final_packages = (
+        {record["package"]: record["evr"] for record in result["outputs"]}
+        if resign_all
+        else _final_package_set(previous, result)
+    )
     if not resign_all and final_packages == previous:
         return {
             "inventory_fingerprint": actual_inventory_fingerprint,
