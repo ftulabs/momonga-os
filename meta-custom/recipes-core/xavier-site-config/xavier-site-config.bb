@@ -5,7 +5,7 @@ sudo for wheel, the Momonga extra package feed for dnf, and the CUDA toolkit on 
 Docker daemon settings live in the nvidia-docker bbappend."
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://${COMMON_LICENSE_DIR}/MIT;md5=0835ade698e0bcf8506ecda2f7b4f302"
-PR = "r1"
+PR = "r2"
 
 SRC_URI = "file://10-sdcard.conf file://90-wheel-nopasswd file://momonga-extra.repo file://cuda.sh"
 
@@ -18,7 +18,7 @@ do_install() {
     install -m 0440 ${S}/90-wheel-nopasswd ${D}${sysconfdir}/sudoers.d/90-wheel-nopasswd
     install -D -m 0644 ${S}/momonga-extra.repo ${D}${sysconfdir}/yum.repos.d/momonga-extra.repo
     install -D -m 0644 ${S}/cuda.sh ${D}${sysconfdir}/profile.d/cuda.sh
-    install -d ${D}/mnt/sdcard ${D}/mnt/nfs-models
+    install -d ${D}/mnt/sdcard ${D}/mnt/nfs-models ${D}/mnt/ssd
 
     install -d ${D}${sysconfdir}/systemd/system/multi-user.target.wants
     ln -sf ${systemd_system_unitdir}/containerd.service ${D}${sysconfdir}/systemd/system/multi-user.target.wants/containerd.service
@@ -33,5 +33,6 @@ FILES:${PN} = " \
     ${sysconfdir}/profile.d/cuda.sh \
     /mnt/sdcard \
     /mnt/nfs-models \
+    /mnt/ssd \
 "
 RDEPENDS:${PN} = "sudo docker-moby virtual-containerd nvidia-docker nvidia-container-toolkit nfs-utils-client"

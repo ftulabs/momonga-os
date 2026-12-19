@@ -18,5 +18,6 @@ do_install:append() {
 LABEL=xavier-sd                          /mnt/sdcard     ext4  defaults,nofail                                     0 2
 /mnt/sdcard/home                         /home           none  bind,x-systemd.requires-mounts-for=/mnt/sdcard,nofail 0 0
 leader:/mnt/raid/cluster-models          /mnt/nfs-models nfs   ro,soft,timeo=30,retrans=2,_netdev,nofail,x-systemd.after=tailscaled.service,x-systemd.automount,x-systemd.mount-timeout=30 0 0
+LABEL=xavier-ssd                         /mnt/ssd        ext4  defaults,nofail                                     0 2
 FSTAB
 }
