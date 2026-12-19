@@ -27,7 +27,7 @@ uptime=$(awk -v seconds="${uptime_seconds:-0}" 'BEGIN {
 distribution=$(awk -F= '$1 == "PRETTY_NAME" { gsub(/^"|"$/, "", $2); print $2; exit }' /etc/os-release 2>/dev/null)
 [ -n "$distribution" ] || distribution="Linux $(uname -m)"
 build_commit=$(read_first /etc/momonga-build-commit)
-[ -n "$build_commit" ] && distribution="${distribution}-$(printf '%.6s' "$build_commit")"
+[ -n "$build_commit" ] && distribution="${distribution}-$(printf '%.8s' "$build_commit")"
 architecture=$(uname -m 2>/dev/null || printf 'unknown')
 kernel=$(uname -sr 2>/dev/null || printf 'unknown')
 cpu=$(awk -F: '/^(model name|Hardware)[[:space:]]*:/ { sub(/^[[:space:]]+/, "", $2); print $2; exit }' /proc/cpuinfo 2>/dev/null)
@@ -42,12 +42,6 @@ mem_available=$(read_meminfo MemAvailable)
 [ -n "$mem_total" ] || mem_total=0
 [ -n "$mem_available" ] || mem_available=0
 mem_used=$((mem_total - mem_available))
-swap_total=$(read_meminfo SwapTotal)
-swap_free=$(read_meminfo SwapFree)
-[ -n "$swap_total" ] || swap_total=0
-[ -n "$swap_free" ] || swap_free=0
-root_storage=$(df -hP / 2>/dev/null | awk 'NR == 2 { print $3 "/" $2 " used (" $5 ")" }')
-[ -n "$root_storage" ] || root_storage="unavailable"
 processes=$(ps -e 2>/dev/null | awk 'NR > 1 { count++ } END { print count+0 }')
 
 tailscale_ip=$(command -v tailscale >/dev/null 2>&1 && tailscale ip -4 2>/dev/null | sed -n '1p')
@@ -122,23 +116,22 @@ case $gpu_name in
 esac
 
 printf '\n==========[ System Information ]===============================================\n'
-printf '      Hostname = %s\n' "$(hostname 2>/dev/null || printf 'unknown')"
-printf '       Address = %s (tailnet)\n' "$tailscale_ip"
-printf '               = %s (internet)\n' "$public_ip"
-printf '        Kernel = %s\n' "$kernel"
-printf '  Distribution = %s %s\n' "$distribution" "$architecture"
-printf '        Uptime = %s\n' "$uptime"
-printf '          CUDA = %s\n' "$cuda"
-printf '           CPU = %s\n' "$cpu"
-printf '                 load: %s | %s\n' "$load" "${cpu_freq:-frequency unavailable}"
-printf '           GPU = %s\n' "$gpu_name"
-printf '                 load: %s | %s\n' "$gpu_load" "${gpu_freq:-frequency unavailable}"
-printf '        Memory = %s/%s used\n' "$(format_size $((mem_used * 1024)))" "$(format_size $((mem_total * 1024)))"
-printf '          Swap = %s free, %s total\n' "$(format_size $((swap_free * 1024)))" "$(format_size $((swap_total * 1024)))"
-printf '          Root = %s\n' "$root_storage"
-printf '     Processes = %s\n' "$processes"
+printf '  %12s : %s\n' 'Hostname' "$(hostname 2>/dev/null || printf 'unknown')"
+printf '  %12s : %s (tailnet)\n' 'Address' "$tailscale_ip"
+printf '  %12s   %s (internet)\n' '' "$public_ip"
+printf '  %12s : %s\n' 'Kernel' "$kernel"
+printf '  %12s : %s %s\n' 'Distribution' "$distribution" "$architecture"
+printf '  %12s : %s\n' 'Uptime' "$uptime"
+printf '  %12s : %s\n' 'CUDA' "$cuda"
+printf '  %12s : %s\n' 'CPU' "$cpu"
+printf '  %12s   load %s | %s\n' '' "$load" "${cpu_freq:-frequency unavailable}"
+printf '  %12s : %s\n' 'GPU' "$gpu_name"
+printf '  %12s   load %s | %s\n' '' "$gpu_load" "${gpu_freq:-frequency unavailable}"
+printf '  %12s : %s / %s used\n' 'Memory' "$(format_size $((mem_used * 1024)))" "$(format_size $((mem_total * 1024)))"
+printf '  %12s : %s\n' 'Processes' "$processes"
 
-containers="Docker unavailable"
+docker_status="unavailable"
+container_count=0
 if command -v docker >/dev/null 2>&1; then
     if command -v timeout >/dev/null 2>&1; then
         docker_output=$(timeout 3 docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null)
@@ -147,21 +140,16 @@ if command -v docker >/dev/null 2>&1; then
     fi
     if [ $? -eq 0 ]; then
         container_count=$(printf '%s\n' "$docker_output" | awk 'NR > 1 && NF { count++ } END { print count+0 }')
-        containers="$container_count running"
-    else
-        containers="Docker unavailable"
+        docker_status="ok"
     fi
 fi
-printf '    Containers = %s\n' "$containers"
 
-printf '\n==========[ Storage Information ]==============================================\n'
-df -h 2>/dev/null || printf 'Storage information unavailable\n'
-
-printf '\n==========[ Containers ] ======================================================\n'
-if [ "$containers" = "Docker unavailable" ]; then
-    printf 'Docker unavailable\n'
+printf '\n==========[ Containers ]=======================================================\n'
+if [ "$docker_status" != "ok" ]; then
+    printf '  Docker unavailable\n'
 elif [ "$container_count" -eq 0 ]; then
-    printf 'No running containers\n'
+    printf '  No running containers\n'
 else
-    printf '%s\n' "$docker_output"
+    printf '%s\n' "$docker_output" | sed 's/^/  /'
 fi
+printf '\n'
