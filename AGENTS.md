@@ -1,6 +1,6 @@
 # Momonga ARM64 RPM repository: build, update, and publish
 
-This section is the maintainer runbook for the extra-package RPM feed. RPMs are stored once in an append-only GitHub Release asset pool; signed repository metadata is published in immutable feed releases and served by GitHub Pages. It is not published to R2.
+This section is the maintainer runbook for the extra-package RPM feed. RPMs are stored once in an append-only Cloudflare R2 bucket (`momonga-rpm-packages`, served at `https://pub-19880cf859a847359c62fb61e2335c1a.r2.dev/`); signed repository metadata is published in immutable GitHub feed releases and served by GitHub Pages at `kani.ftds.online`.
 
 ## Package scope and paths
 

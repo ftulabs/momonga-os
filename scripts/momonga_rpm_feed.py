@@ -22,11 +22,11 @@ from typing import Any
 
 REPOSITORY = "ftulabs/momonga-os"
 PACKAGE_ASSET_RELEASE = "momonga-rpm-packages"
+R2_REMOTE = "momonga-r2"
+R2_BUCKET = "momonga-rpm-packages"
 RPM_ARCH = "armv8a_tegra"
-RPM_BASE_URL = (
-    "https://github.com/ftulabs/momonga-os/releases/download/"
-    f"{PACKAGE_ASSET_RELEASE}/"
-)
+RPM_BASE_URL = "https://pub-19880cf859a847359c62fb61e2335c1a.r2.dev/"
+RPM_ASSETS_MANIFEST_NAME = "rpm-assets.json"
 PAGES_BASE_URL = "https://kani.ftds.online/rpm/momonga/aarch64/"
 DEFAULT_BUILDER = "triph@minh"
 DEFAULT_REMOTE_ROOT = "/mnt/sghuge/momonga-os/momonga-os"
@@ -742,22 +742,66 @@ def _final_package_set(
     return final
 
 
+def _r2_spec() -> str:
+    return f"{R2_REMOTE}:{R2_BUCKET}"
+
+
+def _r2_assets() -> set[str]:
+    result = run(
+        ["rclone", "lsjson", "--files-only", _r2_spec()],
+        capture_output=True,
+    )
+    try:
+        entries = json.loads(result.stdout or "[]")
+        return {
+            entry["Name"]
+            for entry in entries
+            if isinstance(entry, dict) and isinstance(entry.get("Name"), str)
+        }
+    except (json.JSONDecodeError, TypeError) as error:
+        raise FeedError(f"Cannot read objects in R2 bucket {R2_BUCKET}: {error}") from error
+
+
+def _write_rpm_assets_manifest(stage: Path, destination: Path) -> Path:
+    assets = []
+    for path in sorted(stage.glob("*.rpm")):
+        stat = path.stat()
+        assets.append(
+            {
+                "name": path.name,
+                "size": stat.st_size,
+                "updatedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(stat.st_mtime)),
+            }
+        )
+    manifest = destination / RPM_ASSETS_MANIFEST_NAME
+    manifest.write_text(json.dumps({"assets": assets}, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
 def _download_assets(stage: Path, filenames: list[str]) -> None:
     if not filenames:
         return
-    command = [
-        "gh",
-        "release",
-        "download",
-        PACKAGE_ASSET_RELEASE,
-        "--repo",
-        REPOSITORY,
-        "--dir",
-        str(stage),
-    ]
-    for filename in filenames:
-        command.extend(["--pattern", filename])
-    run(command)
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as handle:
+        for filename in filenames:
+            handle.write(f"{filename}\n")
+        files_from = Path(handle.name)
+    try:
+        run(
+            [
+                "rclone",
+                "copy",
+                _r2_spec(),
+                str(stage),
+                "--files-from",
+                str(files_from),
+                "--transfers",
+                "8",
+                "--checkers",
+                "8",
+            ]
+        )
+    finally:
+        files_from.unlink(missing_ok=True)
 
 
 def _download_key(tag: str, destination: Path) -> Path:
@@ -995,18 +1039,29 @@ def _publish_release(
     clobber: bool = False,
 ) -> None:
     if new_rpms:
-        upload_command = [
-            "gh",
-            "release",
-            "upload",
-            PACKAGE_ASSET_RELEASE,
-            *[str(stage / name) for name in new_rpms],
-            "--repo",
-            REPOSITORY,
-        ]
-        if clobber:
-            upload_command.append("--clobber")
-        run(upload_command)
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False) as handle:
+            for name in new_rpms:
+                handle.write(f"{name}\n")
+            files_from = Path(handle.name)
+        try:
+            upload_command = [
+                "rclone",
+                "copy",
+                str(stage),
+                _r2_spec(),
+                "--files-from",
+                str(files_from),
+                "--transfers",
+                "8",
+                "--checkers",
+                "8",
+            ]
+            if not clobber:
+                upload_command.append("--ignore-existing")
+            run(upload_command)
+        finally:
+            files_from.unlink(missing_ok=True)
+    manifest_path = _write_rpm_assets_manifest(stage, metadata_archive.parent)
     run(["git", "tag", "-a", tag, "-m", tag], cwd=repo_root)
     run(["git", "push", "origin", f"refs/tags/{tag}"], cwd=repo_root)
     run(
@@ -1017,6 +1072,7 @@ def _publish_release(
             tag,
             str(key_path),
             str(metadata_archive),
+            str(manifest_path),
             "--repo",
             REPOSITORY,
             "--verify-tag",
@@ -1139,7 +1195,7 @@ def _execute_publish_pipeline(
     inventory_path = repo_root / INVENTORY_NAME
     current_release, previous = parse_inventory(inventory_path)
     run(["gh", "auth", "status"])
-    _release_assets(PACKAGE_ASSET_RELEASE)
+    _r2_assets()
     tag: str | None = None
     if publish:
         _check_signing_key()
@@ -1173,7 +1229,7 @@ def _execute_publish_pipeline(
         }
 
     candidate_files = _extract_candidates(result.get("candidate_archive"), work_dir)
-    pool_assets = _release_assets(PACKAGE_ASSET_RELEASE)
+    pool_assets = _r2_assets()
     selected_assets: dict[str, str] = {}
     new_rpms: list[str] = []
     for package, evr in sorted(final_packages.items()):

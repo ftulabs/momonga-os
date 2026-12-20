@@ -20,18 +20,25 @@ def display_size(size: int) -> str:
 
 
 def release_rpm_entries(
-    assets_json: Path, repository: str, release_tag: str
+    assets_json: Path,
+    repository: str | None,
+    release_tag: str | None,
+    rpm_base_url: str | None = None,
 ) -> list[dict[str, str]]:
-    """Return directory entries for RPM assets stored in a GitHub release."""
+    """Return directory entries for RPM assets stored in R2 or a GitHub release."""
     try:
         assets = json.loads(assets_json.read_text(encoding="utf-8"))["assets"]
     except (json.JSONDecodeError, KeyError, OSError) as error:
-        raise SystemExit(f"Cannot read GitHub release assets from {assets_json}: {error}") from error
+        raise SystemExit(f"Cannot read RPM assets from {assets_json}: {error}") from error
 
-    base_url = (
-        f"https://github.com/{repository}/releases/download/"
-        f"{quote(release_tag, safe='@:+,.-_~')}/"
-    )
+    if rpm_base_url:
+        base_url = rpm_base_url.rstrip("/") + "/"
+    else:
+        assert repository and release_tag
+        base_url = (
+            f"https://github.com/{repository}/releases/download/"
+            f"{quote(release_tag, safe='@:+,.-_~')}/"
+        )
     entries = []
     for asset in assets:
         name = asset.get("name")
@@ -77,18 +84,29 @@ def main() -> None:
         "--asset-release-tag",
         help="GitHub Release tag containing the RPM asset pool",
     )
+    parser.add_argument(
+        "--rpm-base-url",
+        help="Direct base URL for RPM downloads (for example, an R2 public URL)",
+    )
     args = parser.parse_args()
 
     remote_rpms = []
-    remote_options = (args.rpm_assets_json, args.release_repository, args.asset_release_tag)
-    if any(remote_options) and not all(remote_options):
-        parser.error(
-            "--rpm-assets-json, --release-repository, and --asset-release-tag must be used together"
-        )
-    if args.rpm_assets_json:
+    if args.rpm_base_url:
+        if not args.rpm_assets_json:
+            parser.error("--rpm-base-url requires --rpm-assets-json")
         remote_rpms = release_rpm_entries(
-            args.rpm_assets_json, args.release_repository, args.asset_release_tag
+            args.rpm_assets_json, None, None, rpm_base_url=args.rpm_base_url
         )
+    else:
+        remote_options = (args.rpm_assets_json, args.release_repository, args.asset_release_tag)
+        if any(remote_options) and not all(remote_options):
+            parser.error(
+                "--rpm-assets-json, --release-repository, and --asset-release-tag must be used together"
+            )
+        if args.rpm_assets_json:
+            remote_rpms = release_rpm_entries(
+                args.rpm_assets_json, args.release_repository, args.asset_release_tag
+            )
 
     root = args.root.resolve()
     template_path = args.template.resolve()
