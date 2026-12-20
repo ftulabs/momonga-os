@@ -17,12 +17,12 @@ Run from the Poky checkout:
 
 ```sh
 source ./oe-init-build-env build-packages
-bitbake bash bat cloudflared cuda-cupti diffutils distrobox fio fzf gdbm glibc-locale groff libaio libpipeline man-db man-pages nano ncdu ncurses neovim nodejs24 \
-  neofetch fastfetch momonga-locale momonga-recovery nsight-compute-cli nsight-systems-cli openssl ptest-runner python3 python3-distro \
+bitbake 7zip bandwhich bash bat bind cloudflared cuda-cupti diffutils distrobox expect eza fd fio fzf gdbm gh glibc-locale gnupg groff inetutils iperf3 jq libaio libpipeline man-db man-pages mtr nano ncdu ncurses neovim nmap nodejs24 \
+  neofetch fastfetch momonga-locale momonga-recovery nsight-compute-cli nsight-systems-cli openssl parallel ptest-runner python3 python3-distro \
   python3-jetson-stats python3-numpy python3-nvidia-ml-py python3-onnx \
   python3-onnx-graphsurgeon python3-polygraphy python3-smbus2 python3-tensorrt \
-  sysstat tegra-tools tegra-nvpmodel-base tegra-nvpmodel tegra-nvpower \
-  tensorrt-trtexec-prebuilt zsh
+  rclone sqlite3 sysstat tcpdump tegra-tools tegra-nvpmodel-base tegra-nvpmodel tegra-nvpower \
+  tensorrt-trtexec-prebuilt termshark ufw yq zsh
 ```
 
 For a single package, run `bitbake <recipe>` with its recipe name, for example `bitbake fzf`. BitBake builds that recipe and its task/build dependencies. It does not build a flash image. `bitbake package-index` indexes every RPM in the deploy directory; it does not build recipes. The deploy directory contains many build dependencies that are not part of the public feed, so do not publish its RPM wildcard.
@@ -38,7 +38,7 @@ first line reports checker coverage. Keep each checker's `current_version` in
 sync with its recipe PV. It does not edit recipes or checksums:
 
 The recipe tuple and decorated checks intentionally serve different purposes:
-`RECIPE_TARGETS` contains all 45 feed build targets, while only 17 currently
+`RECIPE_TARGETS` contains all 65 feed build targets, while only 24 currently
 have a verified upstream version checker. Do not derive build targets from the
 decorated functions; doing so would silently omit recipes without a reliable
 version endpoint. Add a checker only after verifying that its upstream source

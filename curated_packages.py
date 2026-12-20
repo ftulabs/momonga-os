@@ -10,25 +10,38 @@ from urllib.request import Request, urlopen
 
 
 RECIPE_TARGETS = (
+    "7zip",
+    "bandwhich",
     "bash",
     "bat",
+    "bind",
     "cloudflared",
     "cuda-cupti",
     "diffutils",
     "distrobox",
+    "expect",
+    "eza",
+    "fd",
     "fio",
     "fzf",
     "gdbm",
+    "gh",
     "glibc-locale",
+    "gnupg",
     "groff",
+    "inetutils",
+    "iperf3",
+    "jq",
     "libaio",
     "libpipeline",
     "man-db",
     "man-pages",
+    "mtr",
     "nano",
     "ncdu",
     "ncurses",
     "neovim",
+    "nmap",
     "nodejs24",
     "neofetch",
     "fastfetch",
@@ -37,6 +50,7 @@ RECIPE_TARGETS = (
     "nsight-compute-cli",
     "nsight-systems-cli",
     "openssl",
+    "parallel",
     "ptest-runner",
     "python3",
     "python3-distro",
@@ -48,12 +62,18 @@ RECIPE_TARGETS = (
     "python3-polygraphy",
     "python3-smbus2",
     "python3-tensorrt",
+    "rclone",
+    "sqlite3",
     "sysstat",
+    "tcpdump",
     "tegra-tools",
     "tegra-nvpmodel-base",
     "tegra-nvpmodel",
     "tegra-nvpower",
     "tensorrt-trtexec-prebuilt",
+    "termshark",
+    "ufw",
+    "yq",
     "zsh",
 )
 
@@ -142,9 +162,50 @@ def _ncdu_lts_release() -> str:
     return match.group(1)
 
 
+@version_check(recipe="7zip", current_version="26.06", source="GitHub release")
+def check_7zip() -> str:
+    return _github_release("ip7z/7zip")
+
+
+@version_check(
+    recipe="bandwhich", current_version="0.23.1", source="GitHub release"
+)
+def check_bandwhich() -> str:
+    return _github_release("imsnif/bandwhich")
+
+
 @version_check(recipe="bat", current_version="0.27.0", source="GitHub release")
 def check_bat() -> str:
     return _github_release("sharkdp/bat")
+
+
+@version_check(recipe="eza", current_version="0.23.5", source="GitHub release")
+def check_eza() -> str:
+    return _github_release("eza-community/eza")
+
+
+@version_check(recipe="fd", current_version="10.5.2", source="GitHub release")
+def check_fd() -> str:
+    return _github_release("sharkdp/fd")
+
+
+@version_check(recipe="gh", current_version="2.108.0", source="GitHub release")
+def check_gh() -> str:
+    return _github_release("cli/cli")
+
+
+@version_check(
+    recipe="rclone", current_version="1.76.1", source="GitHub release"
+)
+def check_rclone() -> str:
+    return _github_release("rclone/rclone")
+
+
+@version_check(
+    recipe="termshark", current_version="2.4.0", source="GitHub release"
+)
+def check_termshark() -> str:
+    return _github_release("gcla/termshark")
 
 
 @version_check(
