@@ -1,6 +1,6 @@
 # Momonga RPM feed package inventory
 
-This file records all 477 RPM package outputs in release `momonga-rpm-feed-2026.12.18-2`, including debug, development, locale, and source RPMs. It is not a list of packages installed in the Xavier image.
+This file records all 616 RPM package outputs in release `momonga-rpm-feed-2026.12.20-1`, including debug, development, locale, and source RPMs. It is not a list of packages installed in the Xavier image.
 
 ## Rebuild the feed packages
 
@@ -61,12 +61,25 @@ Recipe targets: `bash`, `bat`, `cloudflared`, `cuda-cupti`, `diffutils`, `distro
 
 Added: `groff` 1.23.0-r0.0, `groff-dbg` 1.23.0-r0.0, `groff-dev` 1.23.0-r0.0, `groff-doc` 1.23.0-r0.0, `groff-src` 1.23.0-r0.0, `libpipeline-dbg` 1.5.7-r0.0, `libpipeline-dev` 1.5.7-r0.0, `libpipeline-doc` 1.5.7-r0.0, `libpipeline-src` 1.5.7-r0.0, `libpipeline1` 1.5.7-r0.0, `man-db` 2.12.0-r0.0, `man-db-dbg` 2.12.0-r0.0, `man-db-dev` 2.12.0-r0.0, `man-db-doc` 2.12.0-r0.0, `man-db-locale-af` 2.12.0-r0.0, `man-db-locale-ast` 2.12.0-r0.0, `man-db-locale-be` 2.12.0-r0.0, `man-db-locale-bg` 2.12.0-r0.0, `man-db-locale-ca` 2.12.0-r0.0, `man-db-locale-cs` 2.12.0-r0.0, `man-db-locale-da` 2.12.0-r0.0, `man-db-locale-de` 2.12.0-r0.0, `man-db-locale-el` 2.12.0-r0.0, `man-db-locale-eo` 2.12.0-r0.0, `man-db-locale-es` 2.12.0-r0.0, `man-db-locale-et` 2.12.0-r0.0, `man-db-locale-eu` 2.12.0-r0.0, `man-db-locale-fi` 2.12.0-r0.0, `man-db-locale-fr` 2.12.0-r0.0, `man-db-locale-ga` 2.12.0-r0.0, `man-db-locale-gl` 2.12.0-r0.0, `man-db-locale-hu` 2.12.0-r0.0, `man-db-locale-id` 2.12.0-r0.0, `man-db-locale-it` 2.12.0-r0.0, `man-db-locale-ja` 2.12.0-r0.0, `man-db-locale-ka` 2.12.0-r0.0, `man-db-locale-ko` 2.12.0-r0.0, `man-db-locale-ms` 2.12.0-r0.0, `man-db-locale-nb` 2.12.0-r0.0, `man-db-locale-nl` 2.12.0-r0.0, `man-db-locale-pl` 2.12.0-r0.0, `man-db-locale-pt` 2.12.0-r0.0, `man-db-locale-pt-br` 2.12.0-r0.0, `man-db-locale-ro` 2.12.0-r0.0, `man-db-locale-ru` 2.12.0-r0.0, `man-db-locale-rw` 2.12.0-r0.0, `man-db-locale-sk` 2.12.0-r0.0, `man-db-locale-sl` 2.12.0-r0.0, `man-db-locale-sr` 2.12.0-r0.0, `man-db-locale-sv` 2.12.0-r0.0, `man-db-locale-tr` 2.12.0-r0.0, `man-db-locale-uk` 2.12.0-r0.0, `man-db-locale-vi` 2.12.0-r0.0, `man-db-locale-zh-cn` 2.12.0-r0.0, `man-db-locale-zh-tw` 2.12.0-r0.0, `man-db-src` 2.12.0-r0.0, `man-pages` 6.06-r0.0, `man-pages-dbg` 6.06-r0.0, `man-pages-dev` 6.06-r0.0.
 
+## Packages added, updated, or removed in release momonga-rpm-feed-2026.12.20-1
+
+Recipe targets: `7zip`, `bandwhich`, `bash`, `bat`, `bind`, `cloudflared`, `cuda-cupti`, `diffutils`, `distrobox`, `expect`, `eza`, `fd`, `fio`, `fzf`, `gdbm`, `gh`, `glibc-locale`, `gnupg`, `groff`, `inetutils`, `iperf3`, `jq`, `libaio`, `libpipeline`, `man-db`, `man-pages`, `mtr`, `nano`, `ncdu`, `ncurses`, `neovim`, `nmap`, `nodejs24`, `neofetch`, `fastfetch`, `momonga-locale`, `momonga-recovery`, `nsight-compute-cli`, `nsight-systems-cli`, `openssl`, `parallel`, `ptest-runner`, `python3`, `python3-distro`, `python3-jetson-stats`, `python3-numpy`, `python3-nvidia-ml-py`, `python3-onnx`, `python3-onnx-graphsurgeon`, `python3-polygraphy`, `python3-smbus2`, `python3-tensorrt`, `rclone`, `sqlite3`, `sysstat`, `tcpdump`, `tegra-tools`, `tegra-nvpmodel-base`, `tegra-nvpmodel`, `tegra-nvpower`, `tensorrt-trtexec-prebuilt`, `termshark`, `ufw`, `yq`, `zsh`.
+
+Added: `7zip` 26.06-r0.0, `7zip-dbg` 26.06-r0.0, `7zip-dev` 26.06-r0.0, `bandwhich` 0.23.1-r0.0, `bandwhich-dbg` 0.23.1-r0.0, `bandwhich-dev` 0.23.1-r0.0, `bandwhich-doc` 0.23.1-r0.0, `bind` 9.18.49-r0.0, `bind-dbg` 9.18.49-r0.0, `bind-dev` 9.18.49-r0.0, `bind-libs` 9.18.49-r0.0, `bind-src` 9.18.49-r0.0, `bind-utils` 9.18.49-r0.0, `expect` 5.45.4-r0.0, `expect-dbg` 5.45.4-r0.0, `expect-dev` 5.45.4-r0.0, `expect-doc` 5.45.4-r0.0, `expect-ptest` 5.45.4-r0.0, `expect-src` 5.45.4-r0.0, `eza` 0.23.5-r0.0, `eza-dbg` 0.23.5-r0.0, `eza-dev` 0.23.5-r0.0, `fd` 10.5.2-r0.0, `fd-dbg` 10.5.2-r0.0, `fd-dev` 10.5.2-r0.0, `fd-doc` 10.5.2-r0.0, `gh` 2.108.0-r0.0, `gh-dbg` 2.108.0-r0.0, `gh-dev` 2.108.0-r0.0, `gh-doc` 2.108.0-r0.0, `gnupg` 2.4.9-r0.0, `gnupg-dbg` 2.4.9-r0.0, `gnupg-dev` 2.4.9-r0.0, `gnupg-doc` 2.4.9-r0.0, `gnupg-gpg` 2.4.9-r0.0, `gnupg-locale-ca` 2.4.9-r0.0, `gnupg-locale-cs` 2.4.9-r0.0, `gnupg-locale-da` 2.4.9-r0.0, `gnupg-locale-de` 2.4.9-r0.0, `gnupg-locale-el` 2.4.9-r0.0, `gnupg-locale-en+boldquot` 2.4.9-r0.0, `gnupg-locale-en+quot` 2.4.9-r0.0, `gnupg-locale-eo` 2.4.9-r0.0, `gnupg-locale-es` 2.4.9-r0.0, `gnupg-locale-et` 2.4.9-r0.0, `gnupg-locale-fi` 2.4.9-r0.0, `gnupg-locale-fr` 2.4.9-r0.0, `gnupg-locale-gl` 2.4.9-r0.0, `gnupg-locale-hu` 2.4.9-r0.0, `gnupg-locale-id` 2.4.9-r0.0, `gnupg-locale-it` 2.4.9-r0.0, `gnupg-locale-ja` 2.4.9-r0.0, `gnupg-locale-nb` 2.4.9-r0.0, `gnupg-locale-nl` 2.4.9-r0.0, `gnupg-locale-pl` 2.4.9-r0.0, `gnupg-locale-pt` 2.4.9-r0.0, `gnupg-locale-ro` 2.4.9-r0.0, `gnupg-locale-ru` 2.4.9-r0.0, `gnupg-locale-sk` 2.4.9-r0.0, `gnupg-locale-sv` 2.4.9-r0.0, `gnupg-locale-tr` 2.4.9-r0.0, `gnupg-locale-uk` 2.4.9-r0.0, `gnupg-locale-zh-cn` 2.4.9-r0.0, `gnupg-locale-zh-tw` 2.4.9-r0.0, `gnupg-src` 2.4.9-r0.0, `inetutils` 2.5-r0.0, `inetutils-dbg` 2.5-r0.0, `inetutils-dev` 2.5-r0.0, `inetutils-doc` 2.5-r0.0, `inetutils-ftp` 2.5-r0.0, `inetutils-ftpd` 2.5-r0.0, `inetutils-hostname` 2.5-r0.0, `inetutils-ifconfig` 2.5-r0.0, `inetutils-inetd` 2.5-r0.0, `inetutils-logger` 2.5-r0.0, `inetutils-ping` 2.5-r0.0, `inetutils-ping6` 2.5-r0.0, `inetutils-src` 2.5-r0.0, `inetutils-syslogd` 2.5-r0.0, `inetutils-telnet` 2.5-r0.0, `inetutils-telnetd` 2.5-r0.0, `inetutils-telnetd-dbg` 2.5-r0.0, `inetutils-tftp` 2.5-r0.0, `inetutils-tftpd` 2.5-r0.0, `inetutils-tftpd-dbg` 2.5-r0.0, `inetutils-traceroute` 2.5-r0.0, `iperf3` 3.18-r0.0, `iperf3-dbg` 3.18-r0.0, `iperf3-dev` 3.18-r0.0, `iperf3-doc` 3.18-r0.0, `iperf3-src` 3.18-r0.0, `jq` 1.7.1-r0.0, `jq-dbg` 1.7.1-r0.0, `jq-dev` 1.7.1-r0.0, `jq-doc` 1.7.1-r0.0, `jq-ptest` 1.7.1-r0.0, `jq-src` 1.7.1-r0.0, `libsqlite3-0` 3.45.3-r0.0, `libsqlite3-dev` 3.45.3-r0.0, `libsqlite3-doc` 3.45.3-r0.0, `mtr` 0.95-r0.0, `mtr-bash-completions` 0.95-r0.0, `mtr-dbg` 0.95-r0.0, `mtr-dev` 0.95-r0.0, `mtr-doc` 0.95-r0.0, `mtr-src` 0.95-r0.0, `nmap` 7.80-r0.0, `nmap-dbg` 7.80-r0.0, `nmap-dev` 7.80-r0.0, `nmap-doc` 7.80-r0.0, `parallel` 20261122-r0.0, `parallel-dbg` 20261122-r0.0, `parallel-dev` 20261122-r0.0, `parallel-doc` 20261122-r0.0, `rclone` 1.76.1-r0.0, `rclone-dbg` 1.76.1-r0.0, `rclone-dev` 1.76.1-r0.0, `rclone-doc` 1.76.1-r0.0, `sqlite3` 3.45.3-r0.0, `sqlite3-dbg` 3.45.3-r0.0, `sqlite3-src` 3.45.3-r0.0, `tcpdump` 4.99.4-r0.0, `tcpdump-dbg` 4.99.4-r0.0, `tcpdump-dev` 4.99.4-r0.0, `tcpdump-doc` 4.99.4-r0.0, `tcpdump-ptest` 4.99.4-r0.0, `tcpdump-src` 4.99.4-r0.0, `termshark` 2.4.0-r0.0, `termshark-dbg` 2.4.0-r0.0, `termshark-dev` 2.4.0-r0.0, `ufw` 0.36.1-r0.0, `ufw-dbg` 0.36.1-r0.0, `ufw-dev` 0.36.1-r0.0, `ufw-doc` 0.36.1-r0.0, `yq` 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0, `yq-dbg` 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0, `yq-dev` 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0, `yq-ptest` 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0, `yq-staticdev` 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0.
+
 ## RPM package outputs
 
 Package names and exact RPM version-release values, read from each RPM header:
 
 | Package | Version-release |
 | --- | --- |
+| 7zip | 26.06-r0.0 |
+| 7zip-dbg | 26.06-r0.0 |
+| 7zip-dev | 26.06-r0.0 |
+| bandwhich | 0.23.1-r0.0 |
+| bandwhich-dbg | 0.23.1-r0.0 |
+| bandwhich-dev | 0.23.1-r0.0 |
+| bandwhich-doc | 0.23.1-r0.0 |
 | bash | 5.2.21-r1.0 |
 | bash-bashbug | 5.2.21-r1.0 |
 | bash-dbg | 5.2.21-r1.0 |
@@ -118,6 +131,12 @@ Package names and exact RPM version-release values, read from each RPM header:
 | bat-dbg | 0.27.0-r1.0 |
 | bat-dev | 0.27.0-r1.0 |
 | bat-doc | 0.27.0-r1.0 |
+| bind | 9.18.49-r0.0 |
+| bind-dbg | 9.18.49-r0.0 |
+| bind-dev | 9.18.49-r0.0 |
+| bind-libs | 9.18.49-r0.0 |
+| bind-src | 9.18.49-r0.0 |
+| bind-utils | 9.18.49-r0.0 |
 | cloudflared | 2026.12.2-r0.0 |
 | cloudflared-dbg | 2026.12.2-r0.0 |
 | cloudflared-dev | 2026.12.2-r0.0 |
@@ -171,11 +190,24 @@ Package names and exact RPM version-release values, read from each RPM header:
 | distrobox-dbg | 1.8.2.6-r0.0 |
 | distrobox-dev | 1.8.2.6-r0.0 |
 | distrobox-doc | 1.8.2.6-r0.0 |
+| expect | 5.45.4-r0.0 |
+| expect-dbg | 5.45.4-r0.0 |
+| expect-dev | 5.45.4-r0.0 |
+| expect-doc | 5.45.4-r0.0 |
+| expect-ptest | 5.45.4-r0.0 |
+| expect-src | 5.45.4-r0.0 |
+| eza | 0.23.5-r0.0 |
+| eza-dbg | 0.23.5-r0.0 |
+| eza-dev | 0.23.5-r0.0 |
 | fastfetch | 2.72.0-r0.0 |
 | fastfetch-dbg | 2.72.0-r0.0 |
 | fastfetch-dev | 2.72.0-r0.0 |
 | fastfetch-doc | 2.72.0-r0.0 |
 | fastfetch-src | 2.72.0-r0.0 |
+| fd | 10.5.2-r0.0 |
+| fd-dbg | 10.5.2-r0.0 |
+| fd-dev | 10.5.2-r0.0 |
+| fd-doc | 10.5.2-r0.0 |
 | fio | 3.36+git0+b2403d413e-r0.0 |
 | fio-dbg | 3.36+git0+b2403d413e-r0.0 |
 | fio-dev | 3.36+git0+b2403d413e-r0.0 |
@@ -184,12 +216,83 @@ Package names and exact RPM version-release values, read from each RPM header:
 | fzf | 0.76.0-r0.0 |
 | fzf-dbg | 0.76.0-r0.0 |
 | fzf-dev | 0.76.0-r0.0 |
+| gh | 2.108.0-r0.0 |
+| gh-dbg | 2.108.0-r0.0 |
+| gh-dev | 2.108.0-r0.0 |
+| gh-doc | 2.108.0-r0.0 |
 | glibc-binary-localedata-c | 2.39+git-r0.0 |
+| gnupg | 2.4.9-r0.0 |
+| gnupg-dbg | 2.4.9-r0.0 |
+| gnupg-dev | 2.4.9-r0.0 |
+| gnupg-doc | 2.4.9-r0.0 |
+| gnupg-gpg | 2.4.9-r0.0 |
+| gnupg-locale-ca | 2.4.9-r0.0 |
+| gnupg-locale-cs | 2.4.9-r0.0 |
+| gnupg-locale-da | 2.4.9-r0.0 |
+| gnupg-locale-de | 2.4.9-r0.0 |
+| gnupg-locale-el | 2.4.9-r0.0 |
+| gnupg-locale-en+boldquot | 2.4.9-r0.0 |
+| gnupg-locale-en+quot | 2.4.9-r0.0 |
+| gnupg-locale-eo | 2.4.9-r0.0 |
+| gnupg-locale-es | 2.4.9-r0.0 |
+| gnupg-locale-et | 2.4.9-r0.0 |
+| gnupg-locale-fi | 2.4.9-r0.0 |
+| gnupg-locale-fr | 2.4.9-r0.0 |
+| gnupg-locale-gl | 2.4.9-r0.0 |
+| gnupg-locale-hu | 2.4.9-r0.0 |
+| gnupg-locale-id | 2.4.9-r0.0 |
+| gnupg-locale-it | 2.4.9-r0.0 |
+| gnupg-locale-ja | 2.4.9-r0.0 |
+| gnupg-locale-nb | 2.4.9-r0.0 |
+| gnupg-locale-nl | 2.4.9-r0.0 |
+| gnupg-locale-pl | 2.4.9-r0.0 |
+| gnupg-locale-pt | 2.4.9-r0.0 |
+| gnupg-locale-ro | 2.4.9-r0.0 |
+| gnupg-locale-ru | 2.4.9-r0.0 |
+| gnupg-locale-sk | 2.4.9-r0.0 |
+| gnupg-locale-sv | 2.4.9-r0.0 |
+| gnupg-locale-tr | 2.4.9-r0.0 |
+| gnupg-locale-uk | 2.4.9-r0.0 |
+| gnupg-locale-zh-cn | 2.4.9-r0.0 |
+| gnupg-locale-zh-tw | 2.4.9-r0.0 |
+| gnupg-src | 2.4.9-r0.0 |
 | groff | 1.23.0-r0.0 |
 | groff-dbg | 1.23.0-r0.0 |
 | groff-dev | 1.23.0-r0.0 |
 | groff-doc | 1.23.0-r0.0 |
 | groff-src | 1.23.0-r0.0 |
+| inetutils | 2.5-r0.0 |
+| inetutils-dbg | 2.5-r0.0 |
+| inetutils-dev | 2.5-r0.0 |
+| inetutils-doc | 2.5-r0.0 |
+| inetutils-ftp | 2.5-r0.0 |
+| inetutils-ftpd | 2.5-r0.0 |
+| inetutils-hostname | 2.5-r0.0 |
+| inetutils-ifconfig | 2.5-r0.0 |
+| inetutils-inetd | 2.5-r0.0 |
+| inetutils-logger | 2.5-r0.0 |
+| inetutils-ping | 2.5-r0.0 |
+| inetutils-ping6 | 2.5-r0.0 |
+| inetutils-src | 2.5-r0.0 |
+| inetutils-syslogd | 2.5-r0.0 |
+| inetutils-telnet | 2.5-r0.0 |
+| inetutils-telnetd | 2.5-r0.0 |
+| inetutils-telnetd-dbg | 2.5-r0.0 |
+| inetutils-tftp | 2.5-r0.0 |
+| inetutils-tftpd | 2.5-r0.0 |
+| inetutils-tftpd-dbg | 2.5-r0.0 |
+| inetutils-traceroute | 2.5-r0.0 |
+| iperf3 | 3.18-r0.0 |
+| iperf3-dbg | 3.18-r0.0 |
+| iperf3-dev | 3.18-r0.0 |
+| iperf3-doc | 3.18-r0.0 |
+| iperf3-src | 3.18-r0.0 |
+| jq | 1.7.1-r0.0 |
+| jq-dbg | 1.7.1-r0.0 |
+| jq-dev | 1.7.1-r0.0 |
+| jq-doc | 1.7.1-r0.0 |
+| jq-ptest | 1.7.1-r0.0 |
+| jq-src | 1.7.1-r0.0 |
 | libaio-dbg | 0.3.113-r0.0 |
 | libaio-dev | 0.3.113-r0.0 |
 | libaio-src | 0.3.113-r0.0 |
@@ -233,6 +336,9 @@ Package names and exact RPM version-release values, read from each RPM header:
 | libpipeline1 | 1.5.7-r0.0 |
 | libpython3.12-1.0 | 3.12.16-r0.0 |
 | libpython3.12-staticdev | 3.12.16-r0.0 |
+| libsqlite3-0 | 3.45.3-r0.0 |
+| libsqlite3-dev | 3.45.3-r0.0 |
+| libsqlite3-doc | 3.45.3-r0.0 |
 | libssl3 | 3.5.9-r0.0 |
 | libtic5 | 6.4-r0.0 |
 | libticw5 | 6.4-r0.0 |
@@ -293,6 +399,12 @@ Package names and exact RPM version-release values, read from each RPM header:
 | momonga-recovery-dbg | 1.0-r2.1 |
 | momonga-recovery-dev | 1.0-r2.1 |
 | momonga-recovery-doc | 1.0-r2.1 |
+| mtr | 0.95-r0.0 |
+| mtr-bash-completions | 0.95-r0.0 |
+| mtr-dbg | 0.95-r0.0 |
+| mtr-dev | 0.95-r0.0 |
+| mtr-doc | 0.95-r0.0 |
+| mtr-src | 0.95-r0.0 |
 | nano | 7.2-r0.0 |
 | nano-dbg | 7.2-r0.0 |
 | nano-dev | 7.2-r0.0 |
@@ -357,6 +469,10 @@ Package names and exact RPM version-release values, read from each RPM header:
 | neovim-dbg | 0.13.0-r0.0 |
 | neovim-dev | 0.13.0-r0.0 |
 | neovim-doc | 0.13.0-r0.0 |
+| nmap | 7.80-r0.0 |
+| nmap-dbg | 7.80-r0.0 |
+| nmap-dev | 7.80-r0.0 |
+| nmap-doc | 7.80-r0.0 |
 | nodejs24 | 24.24.0-r0.0 |
 | nodejs24-dbg | 24.24.0-r0.0 |
 | nodejs24-dev | 24.24.0-r0.0 |
@@ -379,6 +495,10 @@ Package names and exact RPM version-release values, read from each RPM header:
 | openssl-ptest | 3.5.9-r0.0 |
 | openssl-src | 3.5.9-r0.0 |
 | openssl-staticdev | 3.5.9-r0.0 |
+| parallel | 20261122-r0.0 |
+| parallel-dbg | 20261122-r0.0 |
+| parallel-dev | 20261122-r0.0 |
+| parallel-doc | 20261122-r0.0 |
 | ptest-runner | 2.5.1-r0.0 |
 | ptest-runner-dbg | 2.5.1-r0.0 |
 | ptest-runner-dev | 2.5.1-r0.0 |
@@ -481,6 +601,13 @@ Package names and exact RPM version-release values, read from each RPM header:
 | python3-xmlrpc | 3.12.16-r0.0 |
 | python3-zipapp | 3.12.16-r0.0 |
 | python3-zoneinfo | 3.12.16-r0.0 |
+| rclone | 1.76.1-r0.0 |
+| rclone-dbg | 1.76.1-r0.0 |
+| rclone-dev | 1.76.1-r0.0 |
+| rclone-doc | 1.76.1-r0.0 |
+| sqlite3 | 3.45.3-r0.0 |
+| sqlite3-dbg | 3.45.3-r0.0 |
+| sqlite3-src | 3.45.3-r0.0 |
 | sysstat | 12.7.5-r1.0 |
 | sysstat-dbg | 12.7.5-r1.0 |
 | sysstat-dev | 12.7.5-r1.0 |
@@ -524,6 +651,12 @@ Package names and exact RPM version-release values, read from each RPM header:
 | sysstat-locale-zh-cn | 12.7.5-r1.0 |
 | sysstat-locale-zh-tw | 12.7.5-r1.0 |
 | sysstat-src | 12.7.5-r1.0 |
+| tcpdump | 4.99.4-r0.0 |
+| tcpdump-dbg | 4.99.4-r0.0 |
+| tcpdump-dev | 4.99.4-r0.0 |
+| tcpdump-doc | 4.99.4-r0.0 |
+| tcpdump-ptest | 4.99.4-r0.0 |
+| tcpdump-src | 4.99.4-r0.0 |
 | tegra-nvpmodel | 35.6.4-r0.0 |
 | tegra-nvpmodel-base | 35.6.4+20260126234748-r1.0 |
 | tegra-nvpmodel-base-dbg | 35.6.4+20260126234748-r1.0 |
@@ -539,6 +672,18 @@ Package names and exact RPM version-release values, read from each RPM header:
 | tensorrt-trtexec-prebuilt | 8.5.2+1-r0.0 |
 | tensorrt-trtexec-prebuilt-dbg | 8.5.2+1-r0.0 |
 | tensorrt-trtexec-prebuilt-dev | 8.5.2+1-r0.0 |
+| termshark | 2.4.0-r0.0 |
+| termshark-dbg | 2.4.0-r0.0 |
+| termshark-dev | 2.4.0-r0.0 |
+| ufw | 0.36.1-r0.0 |
+| ufw-dbg | 0.36.1-r0.0 |
+| ufw-dev | 0.36.1-r0.0 |
+| ufw-doc | 0.36.1-r0.0 |
+| yq | 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0 |
+| yq-dbg | 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0 |
+| yq-dev | 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0 |
+| yq-ptest | 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0 |
+| yq-staticdev | 4.30.8+gitdd6cf3df146f3e2c0f8c765a6ef9e35780ad8cc10+dd6cf3df14_daf2830f27-r0.0 |
 | zsh | 5.8-r0.2.0 |
 | zsh-dbg | 5.8-r0.2.0 |
 | zsh-dev | 5.8-r0.2.0 |
