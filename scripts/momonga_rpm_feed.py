@@ -742,13 +742,17 @@ def _final_package_set(
     return final
 
 
+def _rclone_bin() -> str:
+    return shutil.which("rclone") or str(Path.home() / ".local" / "bin" / "rclone")
+
+
 def _r2_spec() -> str:
     return f"{R2_REMOTE}:{R2_BUCKET}"
 
 
 def _r2_assets() -> set[str]:
     result = run(
-        ["rclone", "lsjson", "--files-only", _r2_spec()],
+        [_rclone_bin(), "lsjson", "--files-only", _r2_spec()],
         capture_output=True,
     )
     try:
@@ -788,7 +792,7 @@ def _download_assets(stage: Path, filenames: list[str]) -> None:
     try:
         run(
             [
-                "rclone",
+                _rclone_bin(),
                 "copy",
                 _r2_spec(),
                 str(stage),
@@ -1045,7 +1049,7 @@ def _publish_release(
             files_from = Path(handle.name)
         try:
             upload_command = [
-                "rclone",
+                _rclone_bin(),
                 "copy",
                 str(stage),
                 _r2_spec(),
