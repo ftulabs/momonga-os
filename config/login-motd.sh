@@ -258,7 +258,7 @@ case $gpu_name in
     *gv11b*) gpu_name="NVIDIA Volta GPU (GV11B)" ;;
 esac
 
-printf '\n==========[ System Information ]===============================================\n'
+printf '\n'
 printf '  %12s : %s\n' 'Hostname' "$hostname"
 printf '  %12s : %s\n' 'Kernel' "$kernel"
 if [ -n "$build_commit" ]; then
