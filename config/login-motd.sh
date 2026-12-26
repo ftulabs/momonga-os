@@ -1,155 +1,276 @@
 #!/bin/sh
 
-format_size() {
-    awk -v bytes="${1:-0}" 'BEGIN {
-        if (bytes >= 1073741824) printf "%.1f GB", bytes / 1073741824
-        else if (bytes >= 1048576) printf "%.0f MB", bytes / 1048576
-        else printf "%.0f KB", bytes / 1024
-    }'
+format_size_kb() {
+    _kb=${1:-0}
+    if [ "$_kb" -ge 1048576 ]; then
+        _tenths=$(( (_kb * 10 + 524288) / 1048576 ))
+        _whole=$(( _tenths / 10 ))
+        _frac=$(( _tenths % 10 ))
+        fmt_size="${_whole}.${_frac} GB"
+    elif [ "$_kb" -ge 1024 ]; then
+        fmt_size="$(( (_kb + 512) / 1024 )) MB"
+    else
+        fmt_size="${_kb} KB"
+    fi
 }
 
-read_meminfo() {
-    awk -v key="$1" '$1 == key ":" { print $2; exit }' /proc/meminfo 2>/dev/null
+trim_leading() {
+    _val=$1
+    while :; do
+        case $_val in
+            ' '*) _val=${_val# } ;;
+            '	'*) _val=${_val#	} ;;
+            *) break ;;
+        esac
+    done
+    trimmed=$_val
 }
 
 read_first() {
-    [ -r "$1" ] && sed -n '1p' "$1" 2>/dev/null
+    first_line=
+    [ -r "$1" ] && IFS= read -r first_line < "$1" 2>/dev/null
 }
 
-uptime_seconds=$(cut -d. -f1 /proc/uptime 2>/dev/null || printf '0')
-uptime=$(awk -v seconds="${uptime_seconds:-0}" 'BEGIN {
-    days = int(seconds / 86400); hours = int((seconds % 86400) / 3600); minutes = int((seconds % 3600) / 60)
-    if (days) printf "%dd %dh %dm", days, hours, minutes
-    else if (hours) printf "%dh %dm", hours, minutes
-    else printf "%dm", minutes
-}')
+# Hostname, kernel, architecture
+hostname=
+read_first /proc/sys/kernel/hostname
+[ -n "$first_line" ] && hostname=$first_line || hostname="unknown"
 
-distribution=$(awk -F= '$1 == "PRETTY_NAME" { gsub(/^"|"$/, "", $2); print $2; exit }' /etc/os-release 2>/dev/null)
-[ -n "$distribution" ] || distribution="Linux $(uname -m)"
-build_commit=$(read_first /etc/momonga-build-commit)
-[ -n "$build_commit" ] && distribution="${distribution}-$(printf '%.8s' "$build_commit")"
-architecture=$(uname -m 2>/dev/null || printf 'unknown')
-kernel=$(uname -sr 2>/dev/null || printf 'unknown')
-cpu=$(awk -F: '/^(model name|Hardware)[[:space:]]*:/ { sub(/^[[:space:]]+/, "", $2); print $2; exit }' /proc/cpuinfo 2>/dev/null)
-[ -n "$cpu" ] || cpu="$(uname -m 2>/dev/null || printf 'unknown CPU')"
-cpu_freq=$(awk 'NR == 1 { printf "%.2f GHz", $1 / 1000000 }' /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null)
-[ -n "$cpu_freq" ] || cpu_freq=$(awk -F: '/cpu MHz/ { printf "%.2f GHz", $2 / 1000; exit }' /proc/cpuinfo 2>/dev/null)
-load=$(awk '{ print $1, $2, $3 }' /proc/loadavg 2>/dev/null)
-[ -n "$load" ] || load="unavailable"
-
-mem_total=$(read_meminfo MemTotal)
-mem_available=$(read_meminfo MemAvailable)
-[ -n "$mem_total" ] || mem_total=0
-[ -n "$mem_available" ] || mem_available=0
-mem_used=$((mem_total - mem_available))
-processes=$(ps -e 2>/dev/null | awk 'NR > 1 { count++ } END { print count+0 }')
-
-tailscale_ip=$(command -v tailscale >/dev/null 2>&1 && tailscale ip -4 2>/dev/null | sed -n '1p')
-[ -n "$tailscale_ip" ] || tailscale_ip="unavailable"
-public_ip="unavailable"
-if command -v curl >/dev/null 2>&1; then
-    public_ip=$(curl -4 -fsS --connect-timeout 1 --max-time 2 https://api.ipify.org 2>/dev/null)
-    [ -n "$public_ip" ] || public_ip="unavailable"
+ostype=
+osrelease=
+read_first /proc/sys/kernel/ostype
+ostype=$first_line
+read_first /proc/sys/kernel/osrelease
+osrelease=$first_line
+if [ -n "$ostype" ] && [ -n "$osrelease" ]; then
+    kernel="$ostype $osrelease"
+else
+    kernel=$(uname -sr 2>/dev/null)
+    [ -n "$kernel" ] || kernel="unknown"
 fi
 
-cuda="unavailable"
-for version_file in /usr/local/cuda/version.json /usr/local/cuda/version.txt; do
-    if [ -r "$version_file" ]; then
-        if [ "${version_file##*.}" = "json" ]; then
-            cuda=$(awk '
-                /"cuda"[[:space:]]*:/ { in_cuda=1 }
-                in_cuda && /"version"[[:space:]]*:/ {
-                    if (match($0, /"version"[[:space:]]*:[[:space:]]*"[^"]+"/)) {
-                        value=substr($0, RSTART, RLENGTH)
-                        sub(/^.*:[[:space:]]*"/, "", value)
-                        sub(/"$/, "", value)
-                        print value
-                        exit
-                    }
-                }
-            ' "$version_file")
-        else
-            cuda=$(sed -nE 's/^CUDA Version ([^ ]+).*/\1/p' "$version_file" | sed -n '1p')
+architecture=$(uname -m 2>/dev/null)
+[ -n "$architecture" ] || architecture="unknown"
+
+# Distribution
+distribution=
+if [ -r /etc/os-release ]; then
+    while IFS='=' read -r _k _v; do
+        if [ "$_k" = "PRETTY_NAME" ]; then
+            _v=${_v#\"}
+            _v=${_v%\"}
+            distribution=$_v
+            break
         fi
-        [ -n "$cuda" ] && break
+    done < /etc/os-release
+fi
+[ -n "$distribution" ] || distribution="Linux $architecture"
+
+build_commit=
+read_first /etc/momonga-build-commit
+build_commit=$first_line
+
+# Uptime
+uptime_raw=0
+if [ -r /proc/uptime ]; then
+    IFS='. ' read -r uptime_raw _ < /proc/uptime
+fi
+case $uptime_raw in
+    ''|*[!0-9]*) uptime_raw=0 ;;
+esac
+_days=$((uptime_raw / 86400))
+_hours=$(((uptime_raw % 86400) / 3600))
+_minutes=$(((uptime_raw % 3600) / 60))
+if [ "$_days" -gt 0 ]; then
+    uptime="${_days}d ${_hours}h ${_minutes}m"
+elif [ "$_hours" -gt 0 ]; then
+    uptime="${_hours}h ${_minutes}m"
+else
+    uptime="${_minutes}m"
+fi
+
+# CPU & frequency
+cpu=
+cpu_freq=
+if [ -r /proc/cpuinfo ]; then
+    _mhz=
+    while IFS=':' read -r _k _v; do
+        case $_k in
+            'model name'*|'Hardware'*)
+                if [ -z "$cpu" ]; then
+                    trim_leading "$_v"
+                    cpu=$trimmed
+                fi
+                ;;
+            'cpu MHz'*)
+                if [ -z "$_mhz" ]; then
+                    trim_leading "$_v"
+                    _mhz=${trimmed%%.*}
+                fi
+                ;;
+        esac
+        [ -n "$cpu" ] && [ -n "$_mhz" ] && break
+    done < /proc/cpuinfo
+fi
+[ -n "$cpu" ] || cpu=$architecture
+
+read_first /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq
+case $first_line in
+    ''|*[!0-9]*) ;;
+    *)
+        _hundredths=$(( (first_line + 5000) / 10000 ))
+        _whole=$(( _hundredths / 100 ))
+        _frac=$(( _hundredths % 100 ))
+        if [ "$_frac" -lt 10 ]; then
+            cpu_freq="${_whole}.0${_frac} GHz"
+        else
+            cpu_freq="${_whole}.${_frac} GHz"
+        fi
+        ;;
+esac
+if [ -z "$cpu_freq" ]; then
+    case $_mhz in
+        ''|*[!0-9]*) ;;
+        *)
+            _hundredths=$(( (_mhz + 5) / 10 ))
+            _whole=$(( _hundredths / 100 ))
+            _frac=$(( _hundredths % 100 ))
+            if [ "$_frac" -lt 10 ]; then
+                cpu_freq="${_whole}.0${_frac} GHz"
+            else
+                cpu_freq="${_whole}.${_frac} GHz"
+            fi
+            ;;
+    esac
+fi
+
+# Load average
+load="unavailable"
+if [ -r /proc/loadavg ]; then
+    read -r _l1 _l2 _l3 _ < /proc/loadavg
+    [ -n "$_l1" ] && load="$_l1 $_l2 $_l3"
+fi
+
+# Memory
+mem_total=0
+mem_available=0
+if [ -r /proc/meminfo ]; then
+    _got=0
+    while read -r _k _v _; do
+        case $_k in
+            MemTotal:) mem_total=$_v; _got=$((_got + 1)) ;;
+            MemAvailable:) mem_available=$_v; _got=$((_got + 1)) ;;
+        esac
+        [ "$_got" -ge 2 ] && break
+    done < /proc/meminfo
+fi
+case $mem_total in ''|*[!0-9]*) mem_total=0 ;; esac
+case $mem_available in ''|*[!0-9]*) mem_available=0 ;; esac
+mem_used=$((mem_total - mem_available))
+format_size_kb "$mem_used"; mem_used_fmt=$fmt_size
+format_size_kb "$mem_total"; mem_total_fmt=$fmt_size
+
+# Processes
+processes=0
+for _p in /proc/[0-9]*; do
+    [ -d "$_p" ] && processes=$((processes + 1))
+done
+
+# CUDA
+cuda=
+for _path in /usr/local/cuda-*; do
+    if [ -d "$_path" ]; then
+        _ver=${_path##*/cuda-}
+        if [ -n "$cuda" ]; then
+            cuda="$cuda, $_ver"
+        else
+            cuda=$_ver
+        fi
     fi
 done
-if [ -z "$cuda" ] || [ "$cuda" = "unavailable" ]; then
-    cuda=
-    nvcc=$(command -v nvcc 2>/dev/null || [ ! -x /usr/local/cuda/bin/nvcc ] || printf '%s' /usr/local/cuda/bin/nvcc)
-    if [ -n "$nvcc" ]; then
-        cuda=$($nvcc --version 2>/dev/null | sed -nE 's/.*release ([0-9.]+).*/\1/p' | sed -n '1p')
-    fi
-    if [ -z "$cuda" ]; then
-        cuda_link=$(readlink -f /usr/local/cuda 2>/dev/null)
-        case ${cuda_link##*/} in
-            cuda-*) cuda=${cuda_link##*/cuda-} ;;
+if [ -z "$cuda" ] && [ -r /usr/local/cuda/version.json ]; then
+    _in_cuda=0
+    while IFS= read -r _line; do
+        case $_line in
+            *'"cuda"'*:) _in_cuda=1 ;;
         esac
-    fi
+        if [ "$_in_cuda" -eq 1 ]; then
+            case $_line in
+                *'"version"'*:*'"'*'"'*)
+                    _val=${_line#*\"version\"}
+                    _val=${_val#*\"}
+                    cuda=${_val%%\"*}
+                    break
+                    ;;
+            esac
+        fi
+    done < /usr/local/cuda/version.json
 fi
-cuda_versions=$(for path in /usr/local/cuda-*; do
-    [ -d "$path" ] && printf '%s\n' "${path##*/cuda-}"
-done | sort -Vu)
-if [ -n "$cuda_versions" ]; then
-    cuda=$(printf '%s\n' "$cuda_versions" | paste -sd ', ' -)
+if [ -z "$cuda" ] && [ -r /usr/local/cuda/version.txt ]; then
+    read_first /usr/local/cuda/version.txt
+    case $first_line in
+        'CUDA Version '*)
+            _rest=${first_line#CUDA Version }
+            cuda=${_rest%% *}
+            ;;
+    esac
 fi
 [ -n "$cuda" ] || cuda="unavailable"
 
-gpu_load_file=
-for path in /sys/devices/gpu.0/load /sys/class/devfreq/*gpu*/load; do
-    if [ -r "$path" ]; then gpu_load_file=$path; break; fi
+# GPU
+gpu_load="unavailable"
+for _path in /sys/devices/gpu.0/load /sys/class/devfreq/*gpu*/load; do
+    if [ -r "$_path" ]; then
+        read_first "$_path"
+        case $first_line in
+            ''|*[!0-9]*) ;;
+            *) gpu_load="$((first_line / 10)).$((first_line % 10))%" ;;
+        esac
+        break
+    fi
 done
-gpu_load=$(awk 'NR == 1 { printf "%.1f%%", $1 / 10 }' "$gpu_load_file" 2>/dev/null)
-[ -n "$gpu_load" ] || gpu_load="unavailable"
-gpu_freq_file=
-for path in /sys/class/devfreq/*gv11b/cur_freq \
-            /sys/class/devfreq/*gpu*/cur_freq \
-            /sys/devices/gpu.0/devfreq/*/cur_freq \
-            /sys/devices/gpu.0/cur_freq; do
-    if [ -r "$path" ]; then gpu_freq_file=$path; break; fi
+
+gpu_freq=
+for _path in /sys/class/devfreq/*gv11b/cur_freq \
+             /sys/class/devfreq/*gpu*/cur_freq \
+             /sys/devices/gpu.0/devfreq/*/cur_freq \
+             /sys/devices/gpu.0/cur_freq; do
+    if [ -r "$_path" ]; then
+        read_first "$_path"
+        case $first_line in
+            ''|*[!0-9]*) ;;
+            *) gpu_freq="$(((first_line + 500000) / 1000000)) MHz" ;;
+        esac
+        break
+    fi
 done
-gpu_freq=$(awk 'NR == 1 { printf "%.0f MHz", $1 / 1000000 }' "$gpu_freq_file" 2>/dev/null)
-gpu_name=$(read_first /sys/devices/gpu.0/devfreq/*/name)
+
+gpu_name=
+for _path in /sys/devices/gpu.0/devfreq/*/name; do
+    if [ -r "$_path" ]; then
+        read_first "$_path"
+        gpu_name=$first_line
+        break
+    fi
+done
 [ -n "$gpu_name" ] || gpu_name="NVIDIA integrated GPU"
 case $gpu_name in
     *gv11b*) gpu_name="NVIDIA Volta GPU (GV11B)" ;;
 esac
 
 printf '\n==========[ System Information ]===============================================\n'
-printf '  %12s : %s\n' 'Hostname' "$(hostname 2>/dev/null || printf 'unknown')"
-printf '  %12s : %s (tailnet)\n' 'Address' "$tailscale_ip"
-printf '  %12s   %s (internet)\n' '' "$public_ip"
+printf '  %12s : %s\n' 'Hostname' "$hostname"
 printf '  %12s : %s\n' 'Kernel' "$kernel"
-printf '  %12s : %s %s\n' 'Distribution' "$distribution" "$architecture"
+if [ -n "$build_commit" ]; then
+    printf '  %12s : %s-%.8s %s\n' 'Distribution' "$distribution" "$build_commit" "$architecture"
+else
+    printf '  %12s : %s %s\n' 'Distribution' "$distribution" "$architecture"
+fi
 printf '  %12s : %s\n' 'Uptime' "$uptime"
 printf '  %12s : %s\n' 'CUDA' "$cuda"
 printf '  %12s : %s\n' 'CPU' "$cpu"
 printf '  %12s   load %s | %s\n' '' "$load" "${cpu_freq:-frequency unavailable}"
 printf '  %12s : %s\n' 'GPU' "$gpu_name"
 printf '  %12s   load %s | %s\n' '' "$gpu_load" "${gpu_freq:-frequency unavailable}"
-printf '  %12s : %s / %s used\n' 'Memory' "$(format_size $((mem_used * 1024)))" "$(format_size $((mem_total * 1024)))"
-printf '  %12s : %s\n' 'Processes' "$processes"
-
-docker_status="unavailable"
-container_count=0
-if command -v docker >/dev/null 2>&1; then
-    if command -v timeout >/dev/null 2>&1; then
-        docker_output=$(timeout 3 docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null)
-    else
-        docker_output=$(docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}' 2>/dev/null)
-    fi
-    if [ $? -eq 0 ]; then
-        container_count=$(printf '%s\n' "$docker_output" | awk 'NR > 1 && NF { count++ } END { print count+0 }')
-        docker_status="ok"
-    fi
-fi
-
-printf '\n==========[ Containers ]=======================================================\n'
-if [ "$docker_status" != "ok" ]; then
-    printf '  Docker unavailable\n'
-elif [ "$container_count" -eq 0 ]; then
-    printf '  No running containers\n'
-else
-    printf '%s\n' "$docker_output" | sed 's/^/  /'
-fi
-printf '\n'
+printf '  %12s : %s / %s used\n' 'Memory' "$mem_used_fmt" "$mem_total_fmt"
+printf '  %12s : %s\n\n' 'Processes' "$processes"
